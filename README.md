@@ -62,6 +62,8 @@ The part of the address after `#` picks the page: nothing for the front page, `#
 
 The pictures are screenshots of the app with made-up classes, reading texts that are out of copyright. If a screen changes a lot, take its picture again at the same size. The front pages always use the Soft template.
 
+Paragraphs avoid leaving one word on the last line. Give a short one the class `even` if its right edge looks uneven. The few with their own letter or word spacing were set with [Good Rag](https://goodrag.design), so check them again if their words change.
+
 ### The changelog
 
 **What's new**, at the lower left of a teacher's pages, is the `#changesPage` section in `index.html`. When something a teacher or student would notice goes live, add it at the top under that day's date.

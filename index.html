@@ -120,6 +120,12 @@
   .switch button { flex: 1; min-width: 0; min-height: 48px; padding: 0 4px; border-radius: calc(var(--r) - 3px); font-weight: 600; }
   .switch button[aria-pressed="true"] { background: var(--panel); }
 
+  /* ── Line breaks: no single words left on a last line, and even edges where a paragraph
+     is short. Checked with Good Rag at 41 widths. The reading and the notes are left alone. */
+  p, dd, .start li, #changesPage li { text-wrap: pretty; }
+  .even, #changesPage .even { text-wrap: balance; }
+  .desk-main :is(h1, h2, h3), #home h3 { text-wrap: balance; }
+
   /* ── The front pages: home, signing in, joining ────────────────────────────────
      Always in the soft template, whichever one the last room used. */
   #front { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); }
@@ -178,7 +184,6 @@
   .desk-head > div { min-width: 0; overflow-wrap: anywhere; }
   .desk-head p { margin-top: 6px; font-size: 17px; }
   #front .desk-main h2 { font-size: 24px; line-height: 1.25; }
-  .desk-main p { text-wrap: pretty; }
   #deskProblem { margin-bottom: 20px; }
   .card { padding: 24px; border-radius: 22px; background: var(--panel); }
   .desk-form { display: grid; gap: 22px; max-width: 520px; }
@@ -269,7 +274,6 @@
   #home h1 { font-size: clamp(42px, 5.1vw, 68px); line-height: 1.04; }
   #home h2 { font-size: clamp(30px, 3.1vw, 42px); line-height: 1.14; }
   #home h3 { font-size: 20px; line-height: 1.3; font-weight: 600; }
-  #home p { text-wrap: pretty; }
   .noticed { display: inline-block; line-height: .98; padding: 0 .09em; margin: 0 -.09em; border-radius: .14em; background: #DDCBEA; box-shadow: inset 0 -.05em 0 #9A7BB1; } /* as the app marks “Surprising” */
   .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; padding-top: clamp(16px, 3vw, 44px); padding-bottom: clamp(56px, 8vw, 112px); align-items: center; }
   .hero .lead { margin-top: 20px; font-size: clamp(18px, 1.5vw, 20px); max-width: 34em; }
@@ -707,7 +711,7 @@
   <section class="wrap hero">
     <div>
       <h1 id="homeTitle" tabindex="-1">See what your class <span class="noticed">notices</span></h1>
-      <p class="lead">Put a text on the board and in every student’s hands. They mark the words that stand out and say why, and their notes gather beside the text as they write.</p>
+      <p class="lead even">Put a text on the board and in every student’s hands. They mark the words that stand out and say why, and their notes gather beside the text as they write.</p>
       <a class="btn main teacher-link" href="#signup">Create a teacher account</a>
       <form class="quick" novalidate onsubmit="event.preventDefault(); quickJoin()">
         <label for="homeCode">Joining a class? Enter the room code</label>
@@ -734,10 +738,10 @@
         <p>A poem, a speech, a page of a novel. Line breaks stay where you put them, and you choose the tags students can use.</p></li>
       <li><div class="crop"><img src="img/join.webp" width="1040" height="780" alt="The joining page on a student’s device, with the room code ENG204 and a box for their name." loading="lazy"></div>
         <h3>Share the room code</h3>
-        <p>Students type the code, or scan it from the board, and add their name. It works on phones, tablets and laptops, with nothing to install.</p></li>
+        <p class="even">Students type the code, or scan it from the board, and add their name. It works on phones, tablets and laptops, with nothing to install.</p></li>
       <li><div class="crop"><img src="img/talk.webp" width="1200" height="900" alt="A poem on the teacher’s screen, with the notes on “sweetest in the gale” open beside it." loading="lazy"></div>
         <h3>Talk about what they marked</h3>
-        <p>The list beside the text shows where the class stopped. Open any passage to read the notes on it together.</p></li>
+        <p class="even" style="letter-spacing:-.008em; word-spacing:-.04em">The list beside the text shows where the class stopped. Open any passage to read the notes on it together.</p></li>
     </ol>
   </div></section>
 
@@ -745,7 +749,7 @@
     <div class="feature">
       <div>
         <h2>Bring everyone to the same line</h2>
-        <p>Press <strong>Show on every screen</strong> and the passage opens on each student’s device, with the notes the class has written about it. Students can answer each other, or press <strong>Me too</strong>.</p>
+        <p style="word-spacing:.04em">Press <strong>Show on every screen</strong> and the passage opens on each student’s device, with the notes the class has written about it. Students can answer each other, or press <strong>Me too</strong>.</p>
       </div>
       <div class="together">
         <div class="tv"><img src="img/spotlight.webp" width="1500" height="900" alt="The teacher’s screen with one passage outlined and the class’s notes on it beside the text." loading="lazy"></div>
@@ -762,7 +766,7 @@
     <div class="feature">
       <div>
         <h2>Find out where they disagree</h2>
-        <p>The summary has the most marked passages, the tags students used and the lines that split the room. To keep the notes, export them as a PDF or a spreadsheet.</p>
+        <p style="letter-spacing:-.008em">The summary has the most marked passages, the tags students used and the lines that split the room. To keep the notes, export them as a PDF or a spreadsheet.</p>
       </div>
       <div class="tv"><img src="img/summary.webp" width="1500" height="900" alt="The summary of a class’s notes on a Dickinson poem: most marked passages, how often each tag was used, and a line where students both agree and disagree." loading="lazy"></div>
     </div>
@@ -775,7 +779,7 @@
         <ul class="helps">
           <li><h3>Read aloud</h3><p>Hear the whole text or one passage, in the device’s own voice.</p></li>
           <li><h3>Bigger, wider, clearer</h3><p>Each student sets their own text size, spacing and letters. Nobody else’s screen changes.</p></li>
-          <li><h3>No mouse needed</h3><p>Everything works from a keyboard or by touch, with labels for screen readers.</p></li>
+          <li><h3>No mouse needed</h3><p class="even">Everything works from a keyboard or by touch, with labels for screen readers.</p></li>
         </ul>
       </div>
       <div class="phone"><img src="img/phone-options.webp" width="780" height="1560" alt="Reading options on a student’s phone: text size, spacing, letters and a button to read the text aloud." loading="lazy"></div>
@@ -871,9 +875,9 @@
     <section id="roomsPage" hidden>
       <div id="startHere" hidden>
         <ol class="start">
-          <li><img src="img/room.webp" width="1200" height="900" alt=""><h2>1. Make a room</h2><p>One for each class. It comes with a short code.</p></li>
+          <li><img src="img/room.webp" width="1200" height="900" alt=""><h2>1. Make a room</h2><p class="even" style="letter-spacing:-.008em">One for each class. It comes with a short code.</p></li>
           <li><img src="img/paste.webp" width="1200" height="900" alt=""><h2>2. Add a reading</h2><p>Paste any text you like: a poem, a speech, a page of a novel.</p></li>
-          <li><img src="img/join.webp" width="1040" height="780" alt=""><h2>3. Invite your students</h2><p>They type the code on their own devices, with no account. Their notes appear beside the text.</p></li>
+          <li><img src="img/join.webp" width="1040" height="780" alt=""><h2>3. Invite your students</h2><p class="even">They type the code on their own devices, with no account. Their notes appear beside the text.</p></li>
         </ol>
         <div class="row start-go"><a class="btn main" href="#new">Make your first room</a>
           <a class="btn soft" href="#new/sample">Try it with a sample reading</a></div>
@@ -969,7 +973,7 @@
         </ul>
         <h3>Reading and notes</h3>
         <ul>
-          <li>Read aloud, wider spacing and easy-to-read letters.</li>
+          <li class="even">Read aloud, wider spacing and easy-to-read letters.</li>
           <li>Click any highlight to see every note on those words.</li>
           <li>Select words with a finger, a pen or the keyboard.</li>
           <li>Students can delete their own notes.</li>
@@ -1023,7 +1027,7 @@
       <input type="text" id="inCode" maxlength="8" autocomplete="off"
         oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,''); checkRoomSoon()">
     </label>
-    <p id="teacherHint" hidden></p>
+    <p class="even" id="teacherHint" hidden></p>
 
     <label class="field">Your name
       <input type="text" id="inName" maxlength="80" placeholder="First name or nickname" autocomplete="off">
