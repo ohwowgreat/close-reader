@@ -51,7 +51,7 @@ The site is hosted on Cloudflare, set up in `wrangler.jsonc`, and updates when `
 
 The Firebase project is configured in `index.html`. In the [Firebase console](https://console.firebase.google.com):
 
-1. **Authentication → Sign-in method:** enable **Email/Password** and **Anonymous**. Anonymous gives each student device an identity in the background, so that only it can change its notes.
+1. **Authentication → Sign-in method:** enable **Email/Password** and **Anonymous**. In a project that has never used Authentication, press **Get started** first. Anonymous gives each student device an identity in the background, so that only it can change its notes.
 2. **Realtime Database → Rules:** paste these rules.
 
 ```json
