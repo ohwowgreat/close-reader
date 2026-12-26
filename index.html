@@ -232,11 +232,13 @@
     background: var(--surface);
     overflow: hidden;
     max-height: 0;
-    transition: max-height 0.3s ease, padding 0.3s ease;
+    visibility: hidden;
+    transition: max-height 0.3s ease, padding 0.3s ease, visibility 0.3s;
     padding: 0 56px;
   }
   #editPanel.open {
-    max-height: 900px;
+    visibility: visible;
+    max-height: 2000px;
     padding: 36px 56px;
   }
   .ep-inner {
@@ -287,10 +289,10 @@
 
   .preview-box {
     background: var(--bg); border: 1px solid var(--faint);
-    padding: 16px 18px; max-height: 160px; overflow-y: auto; line-height: 2;
+    padding: 16px 18px; max-height: 160px; overflow-y: auto; line-height: 1.8;
+    font-size: 13px; white-space: pre-wrap;
   }
-  .preview-phrase { display: inline; padding: 1px 3px; font-size: 13px; }
-  .preview-phrase:nth-child(even) { background: rgba(0,0,0,0.05); }
+  .preview-empty { color: var(--border); }
   .preview-count { font-size: 11px; color: var(--mid); margin-top: 6px; }
 
   .ep-actions { display: flex; gap: 10px; align-items: center; }
@@ -340,8 +342,12 @@
   #phrasesContainer {
     line-height: 2.8;
     font-size: 26px;
-    user-select: none;
+    white-space: pre-wrap;
+    -webkit-user-select: none; user-select: none;
+    /* let a sideways finger drag select words; up/down still scrolls */
+    touch-action: pan-y pinch-zoom;
   }
+  .para-gap { display: block; height: 0.8em; }
   .word {
     display: inline;
     cursor: pointer;
@@ -370,16 +376,40 @@
   /* ── Sidebar ───────────────────────────────────────────────────────────────── */
   #sidebar {
     background: var(--surface);
+  }
+  .sidebar-inner {
+    position: sticky; top: 0;
+    max-height: 100vh; overflow-y: auto;
     padding: 32px 28px 80px;
-    overflow-y: auto;
   }
   .sidebar-prompt {
     font-size: 13px; color: var(--mid);
     line-height: 1.7; margin-bottom: 24px;
   }
 
+  .offline-hint {
+    display: none;
+    font-size: 12px; line-height: 1.6; color: var(--red);
+    border: 1px solid var(--red);
+    padding: 10px 12px; margin-bottom: 16px;
+  }
+  .offline-hint.show { display: block; }
+
   /* annotation form */
+  .ann-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .btn-text {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    background: none; border: none; padding: 4px 0;
+    color: var(--mid); cursor: pointer;
+  }
+  .btn-text:hover { color: var(--red); }
   .ann-phrase-text {
+    max-height: 130px; overflow-y: auto;
     font-size: 14px; font-weight: 600;
     line-height: 1.5; color: var(--ink);
     padding: 12px 14px;
@@ -445,7 +475,14 @@
     padding: 2px 8px;
     border: 1px solid currentColor;
   }
+  .cai-quote {
+    font-size: 12px; font-style: italic; line-height: 1.5; color: var(--mid);
+    border-left: 2px solid var(--border);
+    padding-left: 8px; margin-bottom: 8px;
+    max-height: 4.5em; overflow: hidden;
+  }
   .cai-note { font-size: 13px; color: var(--ink); line-height: 1.55; }
+  .cai-actions { display: flex; gap: 14px; margin-top: 6px; }
 
   /* teacher export */
   .teacher-tools {
@@ -463,12 +500,24 @@
   .btn-export:hover { border-color: var(--ink); color: var(--ink); }
 
   @media (max-width: 720px) {
-    header { padding: 20px 24px; }
+    header { padding: 20px 24px; flex-wrap: wrap; }
+    .header-room { flex-wrap: wrap; gap: 8px 12px; }
     #landingView { padding: 48px 24px 72px; }
     #roomView { grid-template-columns: 1fr; grid-template-rows: auto auto auto; }
     #textPanel { padding: 32px 24px 60px; border-right: none; border-bottom: 1px solid var(--border); }
-    #sidebar { padding: 24px 24px 60px; }
+    .sidebar-inner { position: static; max-height: none; padding: 24px 24px 60px; }
     #editPanel.open { padding: 24px; }
+
+    /* while words are selected, the sidebar becomes a sheet over the text */
+    body.has-selection #sidebar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 110;
+      max-height: 60vh; overflow-y: auto;
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+    }
+    body.has-selection .sidebar-inner { padding: 14px 24px 24px; }
+    body.has-selection #textPanel { padding-bottom: 65vh; }
+    body.has-selection .teacher-tools { display: none !important; }
   }
 </style>
 </head>
@@ -552,13 +601,14 @@
       </div>
       <div class="form-group">
         <div class="field-label">Text</div>
-        <textarea id="epText" placeholder="Paste any excerpt. It will be split into clickable phrases."
+        <textarea id="epText" placeholder="Paste any text. Line breaks are kept as you see them here."
           oninput="renderEpPreview()"></textarea>
+        <div><button class="btn-sm" onclick="joinWrappedLines()" title="For text copied from a PDF, where every line ends in a break. Blank lines between paragraphs are kept.">Join broken lines</button></div>
       </div>
       <div class="form-group">
         <div class="field-label">Preview</div>
         <div class="preview-box" id="epPreviewBox">
-          <span style="color:var(--border);font-size:13px;">Paste text to preview.</span>
+          <span class="preview-empty">Paste text to preview.</span>
         </div>
         <div class="preview-count" id="epPreviewCount"></div>
       </div>
@@ -589,21 +639,28 @@
 
   <!-- sidebar -->
   <div id="sidebar">
+   <div class="sidebar-inner" id="sidebarInner">
+    <div class="offline-hint" id="offlineHint">No connection. Keep this page open and your notes will be sent when you're back online.</div>
     <div class="sidebar-prompt" id="sidebarPrompt">
-      Click or drag to select any word, phrase, or sentence.
+      Click or drag to select any word, phrase, or sentence. Click a highlight to read the notes on it.
       <div class="sidebar-hint">Select one or more tags, add an optional note, and hit Save. Your annotation is visible to everyone instantly.</div>
     </div>
     <div id="annotationForm" style="display:none">
+      <div class="ann-head">
+        <div class="field-label">Selected text</div>
+        <button class="btn-text" onclick="clearSelection()">Close</button>
+      </div>
       <div class="ann-phrase-text" id="annPhraseText"></div>
       <div class="ann-tags-grid" id="annTagsGrid"></div>
       <textarea class="ann-note" id="annNote" placeholder="Optional note…"></textarea>
-      <button class="btn-save" onclick="saveAnnotation()">Save →</button>
+      <button class="btn-save" id="saveBtn" onclick="saveAnnotation()">Save →</button>
     </div>
     <div id="classAnns"></div>
     <div class="teacher-tools" id="teacherTools" style="display:none">
       <button class="btn-export" onclick="exportData()">Export JSON</button>
       <button class="btn-export" onclick="exportPDF()">Export PDF</button>
     </div>
+   </div>
   </div>
 </div>
 
@@ -631,17 +688,26 @@ let MY_ID   = null;
 let MY_NAME = null;
 let IS_TEACHER = false;
 
-let currentPhrases  = [];
+let currentText     = '';  // the reading, with its line breaks
+let words           = [];  // every word of it, in order
+let wordEls         = [];  // the <span> for each word
 let currentTags     = [];
 let selectedAnnTags = new Set();
 let allAnnotations  = {};
+let shownNotes      = [];  // notes listed in the sidebar right now
 
 // drag-select state
-let wordElements   = []; // [{text, phraseIdx}]
-let dragStartWidx  = null;
-let dragEndWidx    = null;
-let isDragging     = false;
+let dragStartWidx   = null;
+let dragEndWidx     = null;
 let activeSelection = null; // { start, end, text }
+let unsaved         = false; // the open form has changes that were not saved
+let saveSeq         = 0;     // which state of the form a finishing save belongs to
+
+// connection state
+let connected     = true;
+let pendingWrites = 0;
+let slowWrite     = false;
+let readFailed    = false;
 
 // edit-panel state
 const DEFAULT_TAGS = [
@@ -664,51 +730,134 @@ function genId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-function getOrCreateMyId() {
-  let id = localStorage.getItem('closereader_id');
-  if (!id) { id = genId(); localStorage.setItem('closereader_id', id); }
+// One id per name, so students sharing a device don't overwrite each other's notes
+function getOrCreateMyId(name) {
+  const key = 'closereader_id:' + name.toLowerCase();
+  let id = localStorage.getItem(key);
+  if (!id) { id = genId(); localStorage.setItem(key, id); }
   return id;
 }
 
-function setSyncStatus(s) {
+// ── Connection ────────────────────────────────────────────────────────────────
+function renderSyncStatus() {
+  const offline = !connected || slowWrite;
+  const [cls, label] = readFailed ? ['err', 'Error']
+    : offline       ? ['err', 'Offline']
+    : pendingWrites ? ['', 'Saving…']
+    :                 ['ok', 'Live'];
   const pill = document.getElementById('syncPill');
-  if (s === 'ok')  { pill.className = 'sync-pill ok';  pill.textContent = 'Live'; }
-  if (s === 'err') { pill.className = 'sync-pill err'; pill.textContent = 'Error'; }
-  if (s === 'wait'){ pill.className = 'sync-pill';     pill.textContent = '…'; }
+  pill.className = 'sync-pill ' + cls;
+  pill.textContent = label;
+  document.getElementById('offlineHint').classList.toggle('show', offline);
 }
 
-// ── Text splitting ────────────────────────────────────────────────────────────
-function splitText(raw) {
-  if (!raw.trim()) return [];
-  const paragraphs = raw.split(/\n\s*\n/).filter(p => p.trim());
-  if (paragraphs.length > 1) {
-    return paragraphs.map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+// Track a database write until the server confirms it. Firebase holds writes
+// while offline, so a write that doesn't finish means "not sent yet".
+async function trackWrite(promise, failMsg) {
+  pendingWrites++;
+  renderSyncStatus();
+  const slow = setTimeout(() => { slowWrite = true; renderSyncStatus(); }, 4000);
+  try {
+    await promise;
+    return true;
+  } catch (e) {
+    alert(failMsg + e.message + '\n\nCheck that the Firebase database rules match the README.');
+    return false;
+  } finally {
+    clearTimeout(slow);
+    if (--pendingWrites === 0) slowWrite = false;
+    renderSyncStatus();
   }
-  const text = raw.replace(/\s+/g, ' ').trim();
-  const results = [];
-  let i = 0, start = 0;
-  while (i < text.length) {
-    if (/[.!?]/.test(text[i])) {
-      let end = i;
-      while (end + 1 < text.length && /[.!?]/.test(text[end + 1])) end++;
-      if (end + 1 < text.length && /["'"']/.test(text[end + 1])) end++;
-      const ahead = text.slice(end + 1);
-      if (ahead === '' || /^\s+[A-Z"'"']/.test(ahead)) {
-        const phrase = text.slice(start, end + 1).trim();
-        if (phrase) results.push(phrase);
-        i = end + 1;
-        while (i < text.length && /\s/.test(text[i])) i++;
-        start = i;
-        continue;
-      }
+}
+
+// ── Text layout ───────────────────────────────────────────────────────────────
+function splitWords(raw) { return raw.match(/\S+/g) || []; }
+
+// HTML for a reading with its line breaks, stanza gaps and indents kept.
+// Shown with white-space: pre-wrap. wordHtml(word, index) renders each word.
+function layoutText(raw, wordHtml) {
+  let widx = 0;
+  return raw.split(/(\s+)/).filter(Boolean).map(tok => {
+    if (/\S/.test(tok)) return wordHtml(tok, widx++);
+    const lines = tok.replace(/\u00a0/g, ' ').split('\n');
+    const indent = lines[lines.length - 1];
+    if (lines.length === 1) return indent;
+    return (lines.length === 2 ? '\n' : '<span class="para-gap"></span>') + indent;
+  }).join('');
+}
+
+// ── Following words through an edit ───────────────────────────────────────────
+// Returns, for each old word, its index in the new text, or -1 if it's gone.
+function mapWords(oldWords, newWords) {
+  const norm = w => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || w;
+  const a = oldWords.map(norm), b = newWords.map(norm);
+  const n = a.length, m = b.length;
+  const map = new Array(n).fill(-1);
+
+  // Start from three-word runs that appear exactly once in both texts...
+  const uniqueRuns = ws => {
+    const at = new Map();
+    for (let i = 0; i + 2 < ws.length; i++) {
+      const run = ws.slice(i, i + 3).join(' ');
+      at.set(run, at.has(run) ? -1 : i);
     }
-    i++;
+    return at;
+  };
+  const inNew = uniqueRuns(b);
+  const pairs = [];
+  uniqueRuns(a).forEach((i, run) => {
+    const j = inNew.has(run) ? inNew.get(run) : -1;
+    if (i >= 0 && j >= 0) pairs.push([i, j]);
+  });
+
+  // ...keep the longest set of them that is in the same order in both...
+  const tails = [], prev = [];
+  pairs.forEach(([, j], p) => {
+    let lo = 0, hi = tails.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (pairs[tails[mid]][1] < j) lo = mid + 1; else hi = mid;
+    }
+    prev[p] = lo ? tails[lo - 1] : -1;
+    tails[lo] = p;
+  });
+  const chain = [];
+  for (let p = tails.length ? tails[tails.length - 1] : -1; p >= 0; p = prev[p]) chain.unshift(pairs[p]);
+
+  const used = new Set();
+  const link = (i, j) => { map[i] = j; used.add(j); };
+  let last = -1;
+  chain.forEach(([i, j]) => {
+    for (let k = 0; k < 3; k++) {
+      if (map[i + k] < 0 && j + k > last) { last = j + k; link(i + k, last); }
+    }
+  });
+
+  // ...then grow outwards from those, and from both ends, while words match.
+  const grow = (i, j) => { if (map[i] < 0 && j >= 0 && j < m && !used.has(j) && a[i] === b[j]) link(i, j); };
+  for (let i = 0; i < n; i++)      { if (i === 0)     grow(i, 0);     else if (map[i - 1] >= 0) grow(i, map[i - 1] + 1); }
+  for (let i = n - 1; i >= 0; i--) { if (i === n - 1) grow(i, m - 1); else if (map[i + 1] >= 0) grow(i, map[i + 1] - 1); }
+
+  // Too little in common: this is a different reading, not an edit.
+  if (used.size < 0.25 * Math.min(n, m)) return new Array(n).fill(-1);
+
+  // A few words swapped for the same number of words (a typo fix) line up one to one.
+  let i0 = -1, j0 = -1;
+  for (let i = 0; i <= n; i++) {
+    const j = i === n ? m : map[i];
+    if (j < 0) continue;
+    const gap = i - i0 - 1;
+    if (gap > 0 && gap <= 5 && j - j0 - 1 === gap) {
+      for (let k = 1; k <= gap; k++) map[i0 + k] = j0 + k;
+    }
+    i0 = i; j0 = j;
   }
-  if (start < text.length) {
-    const remaining = text.slice(start).trim();
-    if (remaining) results.push(remaining);
-  }
-  return results.length > 0 ? results : [text];
+  return map;
+}
+
+function moveRange(map, start, end) {
+  const kept = map.slice(start, end + 1).filter(j => j >= 0);
+  return kept.length ? { start: kept[0], end: kept[kept.length - 1] } : null;
 }
 
 // ── Landing ───────────────────────────────────────────────────────────────────
@@ -757,7 +906,7 @@ async function joinRoom() {
     }
 
     ROOM_ID = code;
-    MY_ID   = getOrCreateMyId();
+    MY_ID   = getOrCreateMyId(name);
     MY_NAME = name;
 
     localStorage.setItem('closereader_room', code);
@@ -784,64 +933,107 @@ function enterRoom() {
     renderEpTagsGrid();
   }
 
-  setupWordEvents();
-  setSyncStatus('wait');
+  renderSyncStatus();
   subscribeRoom();
 }
 
 // ── Firebase subscriptions ────────────────────────────────────────────────────
 function subscribeRoom() {
+  db.ref('.info/connected').on('value', snap => {
+    connected = snap.val() === true;
+    renderSyncStatus();
+  });
+
   // content
   db.ref(`rooms/${ROOM_ID}/content`).on('value', snap => {
     const data = snap.val();
-    setSyncStatus('ok');
+    readFailed = false;
+    renderSyncStatus();
     if (!data) return;
-    currentPhrases = data.phrases || [];
-    currentTags    = data.tags    || [];
+    const oldWords = words;
+    currentText = data.rawText || '';
+    words       = splitWords(currentText);
+    currentTags = data.tags || [];
     document.getElementById('readingTitle').textContent  = data.title  || 'Untitled';
     document.getElementById('readingSource').textContent = data.source || '';
     // pre-fill edit panel for teacher
     if (IS_TEACHER) {
       document.getElementById('epTitle').value  = data.title  || '';
       document.getElementById('epSource').value = data.source || '';
-      document.getElementById('epText').value   = data.rawText || '';
+      document.getElementById('epText').value   = currentText;
+      // keep this room's tags, or republishing would drop the custom ones
+      currentTags.forEach(t => { if (!epAllTags().some(k => k.id === t.id)) epCustomTags.push(t); });
+      epSelectedTags = new Set(currentTags.map(t => t.id));
+      renderEpTagsGrid();
+      renderEpPreview();
     }
-    renderPhrases();
-  }, () => setSyncStatus('err'));
+    renderReading();
+    followSelection(oldWords);
+  }, () => { readFailed = true; renderSyncStatus(); });
 
   // annotations
   db.ref(`rooms/${ROOM_ID}/annotations`).on('value', snap => {
     allAnnotations = snap.val() || {};
     renderHighlights();
-    if (activeSelection) {
-      renderClassAnns(`${activeSelection.start}-${activeSelection.end}`);
-    }
-  });
+    renderClassAnns();
+  }, () => { readFailed = true; renderSyncStatus(); });
 }
 
-// ── Render phrases ────────────────────────────────────────────────────────────
-function renderPhrases() {
-  const container = document.getElementById('phrasesContainer');
-  if (!currentPhrases.length) {
-    container.innerHTML = '<div class="empty-state">Waiting for the teacher to publish a reading.</div>';
-    wordElements = [];
-    return;
-  }
-
-  wordElements = [];
-  let globalWidx = 0;
-  const parts = [];
-
-  currentPhrases.forEach((phrase, phraseIdx) => {
-    const words = phrase.match(/\S+/g) || [];
-    words.forEach(word => {
-      wordElements.push({ text: word, phraseIdx });
-      parts.push(`<span class="word" id="w${globalWidx}" data-widx="${globalWidx}">${escHtml(word)}</span>`);
-      globalWidx++;
+// ── Notes ─────────────────────────────────────────────────────────────────────
+// Every note as a flat list in reading order. A note is "placed" when the words
+// it was written on are still where it points; otherwise the text has changed
+// under it, and showing it would highlight the wrong words.
+function allNotes() {
+  const notes = [];
+  Object.entries(allAnnotations).forEach(([key, byStudent]) => {
+    Object.entries(byStudent || {}).forEach(([sid, a]) => {
+      if (!a || !a.text || !a.tags) return;
+      const placed = words.slice(a.startWidx, a.endWidx + 1).join(' ') === a.text;
+      notes.push({ ...a, key, sid, placed });
     });
   });
+  return notes.sort((x, y) => x.startWidx - y.startWidx || x.endWidx - y.endWidx);
+}
 
-  container.innerHTML = parts.join(' ');
+function myNoteAt(start, end) {
+  return allNotes().find(n => n.placed && n.sid === MY_ID && n.startWidx === start && n.endWidx === end);
+}
+
+function tagsById() {
+  const byId = {};
+  currentTags.forEach(t => { byId[t.id] = t; });
+  return byId;
+}
+
+// The most-used tag's colour for each annotated word: { wordIndex: color }
+function highlightColors() {
+  const byId = tagsById();
+  const counts = {};
+  allNotes().filter(n => n.placed).forEach(n => {
+    for (let w = n.startWidx; w <= n.endWidx; w++) {
+      counts[w] = counts[w] || {};
+      n.tags.forEach(tid => { counts[w][tid] = (counts[w][tid] || 0) + 1; });
+    }
+  });
+  const colors = {};
+  Object.entries(counts).forEach(([w, c]) => {
+    const top = Object.keys(c).filter(tid => byId[tid]).sort((x, y) => c[y] - c[x])[0];
+    colors[w] = top ? byId[top].color : '#7A7A76'; // grey: its tags are no longer in use
+  });
+  return colors;
+}
+
+// ── Render reading ────────────────────────────────────────────────────────────
+function renderReading() {
+  const container = document.getElementById('phrasesContainer');
+  if (!words.length) {
+    container.innerHTML = '<div class="empty-state">Waiting for the teacher to publish a reading.</div>';
+    wordEls = [];
+    return;
+  }
+  container.innerHTML = layoutText(currentText, (word, widx) =>
+    `<span class="word" data-widx="${widx}">${escHtml(word)}</span>`);
+  wordEls = [...container.querySelectorAll('.word')];
   renderHighlights();
 }
 
@@ -857,138 +1049,121 @@ function hexToRgba(hex, alpha) {
 }
 
 function renderHighlights() {
-  const tagMap = {};
-  currentTags.forEach(t => { tagMap[t.id] = t; });
-
-  // Build per-word dominant tag from all annotation ranges
-  const wordTag = {}; // widx -> { tag, count }
-
-  Object.entries(allAnnotations).forEach(([key, studentAnns]) => {
-    const parts = key.split('-');
-    if (parts.length !== 2) return;
-    const start = parseInt(parts[0], 10);
-    const end   = parseInt(parts[1], 10);
-    if (isNaN(start) || isNaN(end)) return;
-
-    const tagCounts = {};
-    Object.values(studentAnns).forEach(ann => {
-      (ann.tags || []).forEach(tid => { tagCounts[tid] = (tagCounts[tid] || 0) + 1; });
-    });
-
-    const sorted = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
-    if (!sorted.length) return;
-    const dominantTag = tagMap[sorted[0][0]];
-    if (!dominantTag) return;
-    const count = Object.keys(studentAnns).length;
-
-    for (let w = start; w <= end; w++) {
-      if (!wordTag[w] || wordTag[w].count < count) {
-        wordTag[w] = { tag: dominantTag, count };
-      }
-    }
+  const colors = highlightColors();
+  wordEls.forEach((el, w) => {
+    el.style.backgroundColor = colors[w] ? hexToRgba(colors[w], 0.22) : '';
+    el.style.color = colors[w] || '';
   });
-
-  for (let w = 0; w < wordElements.length; w++) {
-    const el = document.getElementById(`w${w}`);
-    if (!el) continue;
-    const entry = wordTag[w];
-    if (entry) {
-      el.style.backgroundColor = hexToRgba(entry.tag.color, 0.22);
-      el.style.color = entry.tag.color;
-    } else {
-      el.style.backgroundColor = '';
-      el.style.color = '';
-    }
-  }
 }
 
 // ── Range selection ───────────────────────────────────────────────────────────
-function selectRange(start, end, text) {
-  // deselect previous active words
-  if (activeSelection) {
-    for (let w = activeSelection.start; w <= activeSelection.end; w++) {
-      const el = document.getElementById(`w${w}`);
-      if (el) el.classList.remove('active');
-    }
-  }
-
-  activeSelection = { start, end, text };
-
-  // mark new active words
-  for (let w = start; w <= end; w++) {
-    const el = document.getElementById(`w${w}`);
-    if (el) el.classList.add('active');
-  }
-
-  // show annotation form
-  document.getElementById('sidebarPrompt').style.display = 'none';
-  document.getElementById('annotationForm').style.display = 'block';
-  document.getElementById('annPhraseText').textContent = text;
-
-  // pre-fill from MY previous annotation on this exact range
-  const selKey = `${start}-${end}`;
-  const myAnn = (allAnnotations[selKey] || {})[MY_ID];
-  selectedAnnTags = new Set(myAnn ? myAnn.tags : []);
-  document.getElementById('annNote').value = myAnn ? (myAnn.note || '') : '';
-
-  renderAnnTags();
-  renderClassAnns(selKey);
+function setActiveRange(start, end) {
+  activeSelection = { start, end, text: words.slice(start, end + 1).join(' ') };
+  wordEls.forEach((el, w) => el.classList.toggle('active', w >= start && w <= end));
+  document.getElementById('annPhraseText').textContent = activeSelection.text;
 }
 
-// ── Word drag events ──────────────────────────────────────────────────────────
-function setupWordEvents() {
-  const container = document.getElementById('phrasesContainer');
+function selectRange(start, end) {
+  setActiveRange(start, end);
 
-  container.addEventListener('mousedown', function(e) {
-    const word = e.target.closest('[data-widx]');
+  // show annotation form
+  document.body.classList.add('has-selection');
+  document.getElementById('sidebarPrompt').style.display = 'none';
+  document.getElementById('annotationForm').style.display = 'block';
+
+  // pre-fill from MY previous annotation on this exact range
+  const mine = myNoteAt(start, end);
+  selectedAnnTags = new Set(mine ? mine.tags : []);
+  document.getElementById('annNote').value = mine ? (mine.note || '') : '';
+  formChanged(false);
+
+  renderAnnTags();
+  renderClassAnns();
+
+  // bring the form into view, and on phones keep the words clear of the sheet
+  document.getElementById('sidebarInner').scrollTop = 0;
+  const sidebar = document.getElementById('sidebar');
+  sidebar.scrollTop = 0;
+  if (getComputedStyle(sidebar).position === 'fixed') {
+    const hidden = wordEls[end].getBoundingClientRect().bottom + 24 - sidebar.getBoundingClientRect().top;
+    if (hidden > 0) window.scrollBy({ top: hidden, behavior: 'smooth' });
+  }
+}
+
+function clearSelection() {
+  activeSelection = null;
+  unsaved = false;
+  wordEls.forEach(el => el.classList.remove('active'));
+  document.body.classList.remove('has-selection');
+  document.getElementById('sidebarPrompt').style.display = 'block';
+  document.getElementById('annotationForm').style.display = 'none';
+  renderClassAnns();
+}
+
+// The teacher republished: keep the same words selected, and the form as it is.
+function followSelection(oldWords) {
+  if (!activeSelection) return;
+  const to = moveRange(mapWords(oldWords, words), activeSelection.start, activeSelection.end);
+  if (to) {
+    setActiveRange(to.start, to.end);
+    renderAnnTags();
+    renderClassAnns();
+    return;
+  }
+  const hadDraft = unsaved;
+  clearSelection();
+  if (hadDraft) alert('The text was changed, and the words you were writing about are no longer in it. Your unsaved note was not kept.');
+}
+
+// ── Word drag events (mouse, pen and touch) ───────────────────────────────────
+function setupWordEvents() {
+  document.getElementById('phrasesContainer').addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    const word = e.target.closest('.word');
     if (!word) return;
-    e.preventDefault();
-    const widx = parseInt(word.dataset.widx, 10);
-    dragStartWidx = widx;
-    dragEndWidx   = widx;
-    isDragging    = true;
-    applySelectingClass(widx, widx);
+    dragStartWidx = dragEndWidx = parseInt(word.dataset.widx, 10);
+    // a finger may be about to scroll, so wait until it moves across words
+    if (e.pointerType !== 'touch') applySelectingClass(dragStartWidx, dragEndWidx);
   });
 
-  document.addEventListener('mousemove', function(e) {
-    if (!isDragging) return;
+  document.addEventListener('pointermove', e => {
+    if (dragStartWidx === null || !e.isPrimary) return;
     const el = document.elementFromPoint(e.clientX, e.clientY);
-    const word = el && el.closest('[data-widx]');
+    const word = el && el.closest('.word');
     if (!word) return;
     const widx = parseInt(word.dataset.widx, 10);
-    if (!isNaN(widx) && widx !== dragEndWidx) {
+    if (widx !== dragEndWidx) {
       dragEndWidx = widx;
       applySelectingClass(dragStartWidx, dragEndWidx);
     }
   });
 
-  document.addEventListener('mouseup', function() {
-    if (!isDragging) return;
-    isDragging = false;
-    clearSelectingClass();
-    if (dragStartWidx !== null && dragEndWidx !== null) {
-      const start = Math.min(dragStartWidx, dragEndWidx);
-      const end   = Math.max(dragStartWidx, dragEndWidx);
-      const text  = wordElements.slice(start, end + 1).map(w => w.text).join(' ');
-      selectRange(start, end, text);
-    }
-    dragStartWidx = null;
-    dragEndWidx   = null;
+  document.addEventListener('pointerup', e => {
+    if (dragStartWidx === null || !e.isPrimary) return;
+    const start = Math.min(dragStartWidx, dragEndWidx);
+    const end   = Math.max(dragStartWidx, dragEndWidx);
+    cancelDrag();
+    selectRange(start, end);
   });
+
+  // the browser took over the gesture to scroll the page
+  document.addEventListener('pointercancel', cancelDrag);
+}
+
+function cancelDrag() {
+  dragStartWidx = null;
+  dragEndWidx   = null;
+  clearSelectingClass();
 }
 
 function applySelectingClass(startWidx, currentWidx) {
-  clearSelectingClass();
   const start = Math.min(startWidx, currentWidx);
   const end   = Math.max(startWidx, currentWidx);
-  for (let w = start; w <= end; w++) {
-    const el = document.getElementById(`w${w}`);
-    if (el) el.classList.add('selecting');
-  }
+  wordEls.forEach((el, w) => el.classList.toggle('selecting', w >= start && w <= end));
 }
 
 function clearSelectingClass() {
-  document.querySelectorAll('.word.selecting').forEach(el => el.classList.remove('selecting'));
+  wordEls.forEach(el => el.classList.remove('selecting'));
 }
 
 function renderAnnTags() {
@@ -1010,34 +1185,66 @@ function toggleAnnTag(id) {
   if (selectedAnnTags.has(id)) { selectedAnnTags.delete(id); }
   else { selectedAnnTags.add(id); }
   renderAnnTags();
+  formChanged(true);
 }
 
-function renderClassAnns(selKey) {
+function formChanged(byUser) {
+  unsaved = byUser;
+  saveSeq++;
+  document.getElementById('saveBtn').textContent = 'Save →';
+}
+
+// List every note that touches the selected words, not only exact matches
+function renderClassAnns() {
   const container = document.getElementById('classAnns');
-  const anns = allAnnotations[selKey] || {};
-  const entries = Object.entries(anns);
-  if (!entries.length) { container.innerHTML = ''; return; }
+  shownNotes = [];
+  if (activeSelection) {
+    const { start, end } = activeSelection;
+    const exact = n => n.startWidx === start && n.endWidx === end;
+    shownNotes = allNotes()
+      .filter(n => n.placed && n.startWidx <= end && n.endWidx >= start)
+      .sort((x, y) => exact(y) - exact(x));
+  }
+  if (!shownNotes.length) { container.innerHTML = ''; return; }
 
-  const tagMap = {};
-  currentTags.forEach(t => { tagMap[t.id] = t; });
-
-  const items = entries.map(([sid, a]) => {
-    const isMine = sid === MY_ID;
-    const tagPills = (a.tags || []).map(tid => {
-      const t = tagMap[tid];
+  const byId = tagsById();
+  const items = shownNotes.map((n, i) => {
+    const isMine = n.sid === MY_ID;
+    const tagPills = n.tags.map(tid => {
+      const t = byId[tid];
       const color = t ? t.color : '#888';
       const label = t ? t.label : tid;
       return `<span class="cai-tag" style="color:${color};border-color:${color}">${escHtml(label)}</span>`;
     }).join('');
-    const note = a.note ? `<div class="cai-note">${escHtml(a.note)}</div>` : '';
+    const quote = n.text !== activeSelection.text ? `<div class="cai-quote">${escHtml(n.text)}</div>` : '';
+    const note = n.note ? `<div class="cai-note">${escHtml(n.note)}</div>` : '';
+    const edit = isMine ? `<button class="btn-text" onclick="editNote(${i})">Edit</button>` : '';
+    const del  = isMine || IS_TEACHER ? `<button class="btn-text" onclick="deleteNote(${i})">Delete</button>` : '';
     return `<div class="class-ann-item">
-      <div class="cai-name">${escHtml(a.studentName || 'Anonymous')}${isMine ? ' (you)' : ''}</div>
+      <div class="cai-name">${escHtml(n.studentName || 'Anonymous')}${isMine ? ' (you)' : ''}</div>
+      ${quote}
       <div class="cai-tags">${tagPills}</div>
       ${note}
+      ${edit || del ? `<div class="cai-actions">${edit}${del}</div>` : ''}
     </div>`;
   }).join('');
 
-  container.innerHTML = `<div class="class-ann-heading">Class Annotations (${entries.length})</div>${items}`;
+  container.innerHTML = `<div class="class-ann-heading">Class Annotations (${shownNotes.length})</div>${items}`;
+}
+
+function editNote(i) {
+  selectRange(shownNotes[i].startWidx, shownNotes[i].endWidx);
+}
+
+async function deleteNote(i) {
+  const n = shownNotes[i];
+  const isMine = n.sid === MY_ID;
+  if (!confirm(isMine ? 'Delete your note?' : `Delete the note by ${n.studentName || 'Anonymous'}?`)) return;
+  const { start, end } = activeSelection;
+  const done = trackWrite(db.ref(`rooms/${ROOM_ID}/annotations/${n.key}/${n.sid}`).remove(), 'Delete failed: ');
+  // the form was showing this note, so empty it
+  if (isMine && n.startWidx === start && n.endWidx === end) selectRange(start, end);
+  await done;
 }
 
 // ── Save annotation ───────────────────────────────────────────────────────────
@@ -1045,24 +1252,28 @@ async function saveAnnotation() {
   if (!activeSelection) return;
   if (!selectedAnnTags.size) { alert('Select at least one tag.'); return; }
 
-  const selKey = `${activeSelection.start}-${activeSelection.end}`;
+  const { start, end, text } = activeSelection;
+  const mine = myNoteAt(start, end);
+  const key  = mine ? mine.key : db.ref().push().key;
   const annotation = {
-    text: activeSelection.text,
-    startWidx: activeSelection.start,
-    endWidx: activeSelection.end,
+    text,
+    startWidx: start,
+    endWidx: end,
     tags: [...selectedAnnTags],
     note: document.getElementById('annNote').value.trim(),
     studentName: MY_NAME,
     updatedAt: Date.now()
   };
 
-  try {
-    await db.ref(`rooms/${ROOM_ID}/annotations/${selKey}/${MY_ID}`).set(annotation);
-    setSyncStatus('ok');
-  } catch (e) {
-    setSyncStatus('err');
-    alert('Save failed: ' + e.message + '\n\nCheck Firebase database rules allow read/write.');
-  }
+  const btn = document.getElementById('saveBtn');
+  const seq = ++saveSeq;
+  unsaved = false;
+  btn.textContent = 'Saving…';
+  const ok = await trackWrite(
+    db.ref(`rooms/${ROOM_ID}/annotations/${key}/${MY_ID}`).set(annotation), 'Save failed: ');
+  if (seq !== saveSeq) return; // the form has moved on
+  unsaved = !ok;
+  btn.textContent = ok ? 'Saved ✓' : 'Save →';
 }
 
 // ── Edit panel ────────────────────────────────────────────────────────────────
@@ -1103,44 +1314,60 @@ document.getElementById('epCustomTag').addEventListener('keydown', e => {
   if (e.key === 'Enter') addCustomTag();
 });
 
+// Text copied from a PDF has a break after every line; keep only paragraph breaks
+function joinWrappedLines() {
+  const box = document.getElementById('epText');
+  box.value = box.value.split(/\n\s*\n/).map(p => p.trim().replace(/\s*\n\s*/g, ' ')).filter(Boolean).join('\n\n');
+  renderEpPreview();
+}
+
+function readingFromPanel() {
+  // drop blank lines around the text but keep a first-line indent
+  return document.getElementById('epText').value.replace(/^\s*\n/, '').trimEnd();
+}
+
 function renderEpPreview() {
-  const phrases = splitText(document.getElementById('epText').value);
-  const box = document.getElementById('epPreviewBox');
-  const count = document.getElementById('epPreviewCount');
-  if (!phrases.length) {
-    box.innerHTML = '<span style="color:var(--border);font-size:13px;">Paste text to preview.</span>';
-    count.textContent = '';
-    return;
-  }
-  box.innerHTML = phrases.map(p => `<span class="preview-phrase">${escHtml(p)} </span>`).join('');
-  count.textContent = `${phrases.length} phrase${phrases.length !== 1 ? 's' : ''}`;
+  const raw = readingFromPanel();
+  const count = splitWords(raw).length;
+  document.getElementById('epPreviewBox').innerHTML = count
+    ? layoutText(raw, escHtml)
+    : '<span class="preview-empty">Paste text to preview.</span>';
+  document.getElementById('epPreviewCount').textContent = count ? `${count} word${count !== 1 ? 's' : ''}` : '';
 }
 
 async function publishReading() {
+  if (!IS_TEACHER) return;
   const title  = document.getElementById('epTitle').value.trim()  || 'Untitled Reading';
   const source = document.getElementById('epSource').value.trim() || '';
-  const rawText = document.getElementById('epText').value.trim();
-  if (!rawText) { alert('Paste some text first.'); return; }
-
-  const phrases = splitText(rawText);
-  if (!phrases.length) { alert('Could not parse text.'); return; }
+  const rawText = readingFromPanel();
+  const newWords = splitWords(rawText);
+  if (!newWords.length) { alert('Paste some text first.'); return; }
 
   const activeTags = epAllTags().filter(t => epSelectedTags.has(t.id));
+  const updates = { content: { title, source, rawText, tags: activeTags, publishedAt: Date.now() } };
+
+  // move notes along with the words they were written on
+  const map = mapWords(words, newWords);
+  let lost = 0;
+  allNotes().filter(n => n.placed).forEach(n => {
+    const to = moveRange(map, n.startWidx, n.endWidx);
+    if (!to) { lost++; return; }
+    const text = newWords.slice(to.start, to.end + 1).join(' ');
+    if (to.start === n.startWidx && to.end === n.endWidx && text === n.text) return;
+    const path = `annotations/${n.key}/${n.sid}/`;
+    updates[path + 'startWidx'] = to.start;
+    updates[path + 'endWidx']   = to.end;
+    updates[path + 'text']      = text;
+  });
+  if (lost && !confirm(`${lost} note${lost !== 1 ? 's are' : ' is'} on words that aren't in the new text. `
+    + `${lost !== 1 ? 'They' : 'It'} won't show on the reading, but will stay in your exports.\n\nPublish anyway?`)) return;
 
   const btn = document.getElementById('publishBtn');
   btn.disabled = true; btn.textContent = 'Publishing…';
-
-  try {
-    await db.ref(`rooms/${ROOM_ID}/content`).set({
-      title, source, rawText, phrases, tags: activeTags, publishedAt: Date.now()
-    });
-    document.getElementById('editPanel').classList.remove('open');
-    btn.textContent = 'Publish →';
-    btn.disabled = false;
-  } catch (e) {
-    alert('Publish failed: ' + e.message);
-    btn.disabled = false; btn.textContent = 'Publish →';
-  }
+  // one update, so the text and its notes always change together
+  const ok = await trackWrite(db.ref(`rooms/${ROOM_ID}`).update(updates), 'Publish failed: ');
+  if (ok) document.getElementById('editPanel').classList.remove('open');
+  btn.disabled = false; btn.textContent = 'Publish →';
 }
 
 // ── Export ────────────────────────────────────────────────────────────────────
@@ -1159,68 +1386,44 @@ async function exportData() {
 
 // ── Export PDF ────────────────────────────────────────────────────────────────
 function exportPDF() {
-  const tagMap = {};
-  currentTags.forEach(t => { tagMap[t.id] = t; });
-
-  // Build per-word highlight map (same logic as renderHighlights)
-  const wordTag = {};
-  Object.entries(allAnnotations).forEach(([key, studentAnns]) => {
-    const p = key.split('-');
-    if (p.length !== 2) return;
-    const start = parseInt(p[0], 10), end = parseInt(p[1], 10);
-    if (isNaN(start) || isNaN(end)) return;
-    const tagCounts = {};
-    Object.values(studentAnns).forEach(ann => {
-      (ann.tags || []).forEach(tid => { tagCounts[tid] = (tagCounts[tid] || 0) + 1; });
-    });
-    const sorted = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
-    if (!sorted.length) return;
-    const dominantTag = tagMap[sorted[0][0]];
-    if (!dominantTag) return;
-    const count = Object.keys(studentAnns).length;
-    for (let w = start; w <= end; w++) {
-      if (!wordTag[w] || wordTag[w].count < count) wordTag[w] = { tag: dominantTag, count };
-    }
-  });
+  const byId = tagsById();
 
   // Annotated text HTML
-  const textHtml = wordElements.map((we, widx) => {
-    const entry = wordTag[widx];
-    if (entry) {
-      const bg = hexToRgba(entry.tag.color, 0.22);
-      return `<span style="background:${bg};color:${entry.tag.color};padding:1px 3px;border-radius:2px">${escHtml(we.text)}</span>`;
-    }
-    return escHtml(we.text);
-  }).join(' ');
+  const colors = highlightColors();
+  const textHtml = layoutText(currentText, (word, w) => colors[w]
+    ? `<span style="background:${hexToRgba(colors[w], 0.22)};color:${colors[w]};padding:1px 3px;border-radius:2px">${escHtml(word)}</span>`
+    : escHtml(word));
 
-  // Annotations list sorted by position
-  const annEntries = Object.entries(allAnnotations).map(([key, studentAnns]) => {
-    const p = key.split('-');
-    if (p.length !== 2) return null;
-    const start = parseInt(p[0], 10), end = parseInt(p[1], 10);
-    if (isNaN(start) || isNaN(end)) return null;
-    const text = wordElements.slice(start, end + 1).map(w => w.text).join(' ');
-    return { start, text, studentAnns };
-  }).filter(Boolean).sort((a, b) => a.start - b.start);
-
-  const annsHtml = annEntries.map(({ text, studentAnns }) => {
-    const studentItems = Object.values(studentAnns).map(a => {
-      const pills = (a.tags || []).map(tid => {
-        const t = tagMap[tid];
-        if (!t) return '';
-        return `<span style="border:1px solid ${t.color};color:${t.color};padding:1px 7px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin-right:4px;display:inline-block">${escHtml(t.label)}</span>`;
-      }).join('');
-      const note = a.note ? `<p style="margin:5px 0 0;font-size:13px;color:#222220">${escHtml(a.note)}</p>` : '';
-      return `<div style="margin-bottom:8px">
+  // Notes grouped by the passage they are on, in reading order
+  const listHtml = notes => {
+    const passages = new Map();
+    notes.forEach(n => {
+      const id = `${n.startWidx}-${n.endWidx}-${n.text}`;
+      if (!passages.has(id)) passages.set(id, []);
+      passages.get(id).push(n);
+    });
+    return [...passages.values()].map(group => {
+      const studentItems = group.map(a => {
+        const pills = a.tags.map(tid => {
+          const t = byId[tid];
+          if (!t) return '';
+          return `<span style="border:1px solid ${t.color};color:${t.color};padding:1px 7px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin-right:4px;display:inline-block">${escHtml(t.label)}</span>`;
+        }).join('');
+        const note = a.note ? `<p style="margin:5px 0 0;font-size:13px;color:#222220">${escHtml(a.note)}</p>` : '';
+        return `<div style="margin-bottom:8px">
         <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7A7A76;margin-bottom:4px">${escHtml(a.studentName || 'Anonymous')}</div>
         <div>${pills}</div>${note}
       </div>`;
-    }).join('');
-    return `<div style="margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid #E0DFD9">
-      <div style="margin:0 0 10px;padding:10px 14px;background:#EEEDE8;border-left:3px solid #C8C7C1;font-size:15px;font-weight:600;line-height:1.5;color:#222220">${escHtml(text)}</div>
+      }).join('');
+      return `<div style="margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid #E0DFD9">
+      <div style="margin:0 0 10px;padding:10px 14px;background:#EEEDE8;border-left:3px solid #C8C7C1;font-size:15px;font-weight:600;line-height:1.5;color:#222220">${escHtml(group[0].text)}</div>
       ${studentItems}
     </div>`;
-  }).join('');
+    }).join('');
+  };
+  const notes   = allNotes();
+  const placed  = notes.filter(n => n.placed);
+  const removed = notes.filter(n => !n.placed);
 
   const title  = document.getElementById('readingTitle').textContent;
   const source = document.getElementById('readingSource').textContent;
@@ -1236,7 +1439,8 @@ function exportPDF() {
   .source{font-size:14px;color:#7A7A76;font-style:italic;margin-bottom:4px}
   .meta{font-size:10px;color:#7A7A76;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:40px}
   .label{font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#7A7A76;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #C8C7C1}
-  .text{font-size:17px;line-height:2.0;margin-bottom:52px}
+  .text{font-size:17px;line-height:2.0;margin-bottom:52px;white-space:pre-wrap}
+  .para-gap{display:block;height:0.8em}
   @media print{body{padding:24px}}
 </style>
 </head><body>
@@ -1245,11 +1449,13 @@ ${source ? `<div class="source">${escHtml(source)}</div>` : ''}
 <div class="meta">Room ${escHtml(ROOM_ID)} &nbsp;·&nbsp; ${escHtml(date)}</div>
 <div class="label">Reading</div>
 <div class="text">${textHtml}</div>
-<div class="label">Annotations (${annEntries.length})</div>
-<div>${annsHtml || '<p style="color:#7A7A76;font-size:13px">No annotations yet.</p>'}</div>
+<div class="label">Annotations (${placed.length})</div>
+<div>${listHtml(placed) || '<p style="color:#7A7A76;font-size:13px">No annotations yet.</p>'}</div>
+${removed.length ? `<div class="label">Notes on text no longer in the reading (${removed.length})</div><div>${listHtml(removed)}</div>` : ''}
 </body></html>`;
 
   const win = window.open('', '_blank');
+  if (!win) { alert('Your browser blocked the PDF window. Allow pop-ups for this site and try again.'); return; }
   win.document.write(html);
   win.document.close();
   win.addEventListener('load', () => win.print());
@@ -1274,16 +1480,19 @@ function changeFontSize(delta) {
 function exitRoom() {
   // detach Firebase listeners
   if (ROOM_ID) {
+    db.ref('.info/connected').off();
     db.ref(`rooms/${ROOM_ID}/content`).off();
     db.ref(`rooms/${ROOM_ID}/annotations`).off();
   }
 
   // reset state
+  clearSelection();
+  cancelDrag();
   ROOM_ID = null; MY_ID = null; MY_NAME = null; IS_TEACHER = false;
-  currentPhrases = []; currentTags = []; allAnnotations = {};
-  wordElements = []; activeSelection = null;
-  isDragging = false; dragStartWidx = null; dragEndWidx = null;
+  currentText = ''; words = []; wordEls = [];
+  currentTags = []; allAnnotations = {};
   selectedAnnTags = new Set();
+  epCustomTags = []; epSelectedTags = new Set(DEFAULT_TAGS.map(t => t.id));
 
   // reset UI
   document.getElementById('roomView').classList.remove('active');
@@ -1291,15 +1500,16 @@ function exitRoom() {
   document.getElementById('epToggle').classList.remove('show');
   document.getElementById('editPanel').classList.remove('open');
   document.getElementById('teacherTools').style.display = 'none';
-  document.getElementById('annotationForm').style.display = 'none';
-  document.getElementById('sidebarPrompt').style.display = 'block';
-  document.getElementById('classAnns').innerHTML = '';
   document.getElementById('phrasesContainer').innerHTML =
     '<div class="empty-state">Waiting for the teacher to publish a reading.</div>';
   document.getElementById('readingTitle').textContent = 'Loading…';
   document.getElementById('readingSource').textContent = '';
   document.getElementById('inTeacher').checked = false;
   document.getElementById('pwGroup').classList.remove('show');
+  // the next person on this device should type their own name
+  document.getElementById('inName').value = '';
+  document.getElementById('inPw').value = '';
+  localStorage.removeItem('closereader_name');
   document.getElementById('joinBtn').disabled = false;
   document.getElementById('joinBtn').textContent = 'Enter Room →';
 
@@ -1312,7 +1522,19 @@ function exitRoom() {
   const savedName = localStorage.getItem('closereader_name');
   if (savedCode) document.getElementById('inCode').value = savedCode;
   if (savedName) document.getElementById('inName').value = savedName;
+
+  // ids used to be one per device; hand that one to whoever used it last
+  const deviceId = localStorage.getItem('closereader_id');
+  if (deviceId && savedName) {
+    localStorage.setItem('closereader_id:' + savedName.toLowerCase(), deviceId);
+    localStorage.removeItem('closereader_id');
+  }
+
   applyFontSize();
+  setupWordEvents();
+  document.getElementById('annNote').addEventListener('input', () => formChanged(true));
+
+  window.addEventListener('beforeunload', e => { if (pendingWrites) e.preventDefault(); });
 })();
 </script>
 </body>
