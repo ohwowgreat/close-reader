@@ -58,9 +58,13 @@ Single HTML file, plus the front page's pictures in `img/`. Vanilla HTML/CSS/JS,
 
 ### The front pages
 
-The part of the address after `#` picks the page: nothing for the front page, `#signin`, `#signup`, `#join` for students, and `#open` for opening a room by its code. Once signed in, a teacher's own pages are `#rooms`, `#room/CODE`, `#new`, `#readings`, `#reading/ID` and `#account`. A teacher's invite link (`?room=HIST101`) goes straight to joining.
+The part of the address after `#` picks the page: nothing for the front page, `#signin`, `#signup`, `#join` for students, and `#open` for opening a room by its code. Once signed in, a teacher's own pages are `#rooms`, `#room/CODE`, `#new`, `#readings`, `#reading/ID`, `#account` and `#changes`. A teacher's invite link (`?room=HIST101`) goes straight to joining.
 
 The pictures are screenshots of the app with made-up classes, reading texts that are out of copyright. If a screen changes a lot, take its picture again at the same size. The front pages always use the Soft template.
+
+### The changelog
+
+**What's new**, at the lower left of a teacher's pages, is the `#changesPage` section in `index.html`. When something a teacher or student would notice goes live, add it at the top under that day's date.
 
 ## Running locally
 

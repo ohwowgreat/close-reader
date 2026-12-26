@@ -13,7 +13,7 @@
   // Which page the address asks for. This runs before anything is drawn, and without
   // Firebase, so the front page works even on a network that blocks it.
   const PAGES = { signin: 'signin', signup: 'signin', join: 'join', open: 'join',
-    rooms: 'desk', room: 'desk', new: 'desk', readings: 'desk', reading: 'desk', account: 'desk' };
+    rooms: 'desk', room: 'desk', new: 'desk', readings: 'desk', reading: 'desk', account: 'desk', changes: 'desk' };
   const pageName   = () => location.hash.slice(1).split('/')[0];
   const pageDetail = () => location.hash.split('/')[1] || ''; // which room or reading
   function showPage() { document.documentElement.dataset.page = PAGES[pageName()] || 'home'; }
@@ -169,6 +169,8 @@
   .desk-nav li a[aria-current] { background: var(--panel); }
   .desk-nav li svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--mid); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .desk-foot { margin-top: auto; padding: 16px 12px 0; font-size: 15px; }
+  .desk-foot a { display: flex; align-items: center; min-height: 40px; color: var(--mid); text-decoration: none; }
+  .desk-foot a:hover, .desk-foot a[aria-current] { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
   .desk-foot p { overflow-wrap: anywhere; line-height: 1.35; }
   .desk-main { min-width: 0; padding: 40px clamp(20px, 4.5vw, 72px) 64px; }
   .desk-main > section, .desk-head, #deskProblem { max-width: 1080px; }
@@ -209,6 +211,14 @@
   .desk-after { margin-top: 24px; }
   .next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 24px; padding: 20px 24px; border-radius: 22px; background: var(--fill); }
   .next p { margin-top: 2px; }
+  .phone-only { display: none; }
+  .changes { max-width: 640px; font-size: 17px; line-height: 1.5; }
+  .changes section + section { margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--rule); }
+  .changes h3 { margin-top: 22px; font-size: 17px; font-weight: 600; }
+  .changes ul { margin-top: 6px; padding-left: 1.15em; }
+  .changes li { padding: 3px 0; }
+  .changes li::marker { color: var(--line); }
+
   .archived summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
   .archived ul { margin-top: 8px; }
 
@@ -249,7 +259,8 @@
     .desk-nav ul { grid-column: 1 / -1; display: flex; }
     .desk-nav li { flex: 1 1 auto; }
     .desk-nav li a { justify-content: center; min-height: 44px; padding: 0 8px; }
-    .desk-nav li svg, .desk-foot { display: none; }
+    .desk-nav li svg, .desk-nav .desk-foot { display: none; }
+    .desk-main .phone-only { display: inline-flex; }
     .desk-main { padding-top: 28px; }
   }
 
@@ -790,7 +801,8 @@
       <li><a href="#account" data-for="account"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6.5" r="3.5"/><path d="M3.5 17c.6-3.5 3.2-5 6.5-5s5.900 1.5 6.5 5"/></svg>Account</a></li>
     </ul>
     <div class="desk-foot"><p class="muted" id="deskEmail"></p>
-      <button type="button" class="btn-text" onclick="signOut()">Sign out</button></div>
+      <button type="button" class="btn-text" onclick="signOut()">Sign out</button>
+      <a href="#changes" data-for="changes">What’s new</a></div>
   </nav>
 
   <main class="desk-main">
@@ -870,6 +882,65 @@
         <div class="row"><button type="button" class="btn soft" onclick="sendPasswordLink()">Email me a link to change my password</button><span id="linkSent" role="status"></span></div>
         <button type="button" class="btn-text" style="justify-self:start" onclick="signOut()">Sign out</button>
       </div>
+      <a class="link phone-only" style="margin-top:12px" href="#changes">What’s new</a>
+    </section>
+
+    <!-- The changelog. Newest first, and only what a teacher or student would notice. -->
+    <section id="changesPage" class="changes" hidden>
+      <section>
+        <h2>December 26, 2026</h2>
+        <h3>Your own pages</h3>
+        <ul>
+          <li>Signing in opens your rooms, with a menu for saved readings and your account.</li>
+          <li>New teachers get three steps to a first class, and a sample reading to try.</li>
+          <li>Each room has a page with its students, how many notes they’ve written, and the code to join.</li>
+          <li>Rooms can have a class name, and can be archived.</li>
+          <li>Leaving a room keeps you signed in.</li>
+        </ul>
+        <h3>Class discussion</h3>
+        <ul>
+          <li>Put a question above the reading, or show one passage on every screen.</li>
+          <li>Students can reply to a note, or add “me too”.</li>
+          <li>See who is here and who hasn’t written anything yet.</li>
+          <li>A summary shows the most marked passages and where students disagree.</li>
+          <li>Start fresh clears the notes for the next class and keeps the reading.</li>
+        </ul>
+        <h3>Reading and notes</h3>
+        <ul>
+          <li>Read aloud, wider spacing and easy-to-read letters.</li>
+          <li>Click any highlight to see every note on those words.</li>
+          <li>Select words with a finger, a pen or the keyboard.</li>
+          <li>Students can delete their own notes.</li>
+          <li>Line breaks and stanzas stay as they were in the text you paste.</li>
+          <li>When you edit a reading, notes move with their words.</li>
+        </ul>
+        <h3>For teachers</h3>
+        <ul>
+          <li>Teacher accounts, so only you can change your rooms. Rooms with their own password still work.</li>
+          <li>Keep notes private until the class is ready, or hide names on the board.</li>
+          <li>Invite students with a link or a QR code.</li>
+          <li>Save readings to use in any room.</li>
+          <li>Export notes as a spreadsheet.</li>
+        </ul>
+        <h3>A new look</h3>
+        <ul>
+          <li>Every screen is redesigned, with more space for the text on a TV or projector.</li>
+          <li>Choose the Soft or Crisp template for each room.</li>
+          <li>A new front page and sign-in page.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>May 15, 2026</h2>
+        <ul>
+          <li>Drag to mark any word, phrase or sentence.</li>
+          <li>Make the text larger or smaller.</li>
+          <li>Export the text and its notes as a PDF.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>May 10, 2026</h2>
+        <ul><li>The first version of Close Reader.</li></ul>
+      </section>
     </section>
   </main>
 </div>
@@ -1789,7 +1860,7 @@ function clearDeskForms() { ['newPage', 'readingPage', 'accountPage'].forEach(id
 // the teacher's own list when they make or open it: teachers/{uid}/rooms. Without the
 // rule for that in the README, rooms are opened by their code instead.
 const DESK_TITLES = { rooms: 'Your rooms', room: 'Room', new: 'New room', open: 'Open a room with its code',
-  readings: 'Saved readings', reading: 'Add a reading', account: 'Account' };
+  readings: 'Saved readings', reading: 'Add a reading', account: 'Account', changes: 'What’s new' };
 const SAMPLE = {
   title: 'The Tell-Tale Heart', source: 'Edgar Allan Poe, 1843',
   question: 'What do you notice about the person telling this story?',
@@ -1852,7 +1923,7 @@ function openDesk() {
 }
 
 function showDesk(loaded) {
-  const page = pageName(), ready = !!deskUid && (!!myRooms || page === 'open' || page === 'account');
+  const page = pageName(), ready = !!deskUid && (!!myRooms || ['open', 'account', 'changes'].includes(page));
   const failed = !!deskUid && !myRooms && !!deskProblem;
   document.querySelectorAll('.desk-nav [data-for]').forEach(a => {
     if (a.dataset.for.split(' ').includes(page)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -1865,7 +1936,7 @@ function showDesk(loaded) {
   $('deskLoading').innerHTML = !failed ? 'Loading…' : `${deskProblem === 'rules'
     ? 'Your list of rooms isn’t switched on for this site yet. Whoever runs it needs to add the new database rules from the README.'
     : 'Your rooms could not be reached. Check the internet and refresh this page.'} <a class="link" href="#open">Open a room with its code</a>`;
-  ['rooms', 'room', 'new', 'open', 'readings', 'reading', 'account'].forEach(p => { $(p + 'Page').hidden = p !== page || !ready; });
+  ['rooms', 'room', 'new', 'open', 'readings', 'reading', 'account', 'changes'].forEach(p => { $(p + 'Page').hidden = p !== page || !ready; });
   if (!ready) return;
   // a form keeps what has been typed when the lists load again
   if (page === 'rooms') renderRooms();
