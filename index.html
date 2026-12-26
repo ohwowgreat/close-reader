@@ -12,8 +12,10 @@
 <script>
   // Which page the address asks for. This runs before anything is drawn, and without
   // Firebase, so the front page works even on a network that blocks it.
-  const PAGES = { signin: 'signin', signup: 'signin', join: 'join', open: 'join' };
-  const pageName = () => location.hash.slice(1);
+  const PAGES = { signin: 'signin', signup: 'signin', join: 'join', open: 'join',
+    rooms: 'desk', room: 'desk', new: 'desk', readings: 'desk', reading: 'desk', account: 'desk' };
+  const pageName   = () => location.hash.slice(1).split('/')[0];
+  const pageDetail = () => location.hash.split('/')[1] || ''; // which room or reading
   function showPage() { document.documentElement.dataset.page = PAGES[pageName()] || 'home'; }
   (() => {
     let inRoom = false;
@@ -147,21 +149,109 @@
   #inCode { font-size: 22px; }
   .invited-code { font-size: 44px; line-height: 1.15; font-weight: 700; letter-spacing: .04em; overflow-wrap: anywhere; }
   #teacherHint { margin-top: -8px; color: var(--ok); }
-  .rooms { list-style: none; display: grid; gap: 10px; }
-  .rooms li { display: flex; align-items: stretch; border-radius: 20px; background: var(--panel); }
-  .rooms .open { flex: 1; min-width: 0; padding: 15px 0 15px 20px; text-align: left; border-radius: inherit; line-height: 1.35; }
-  .rooms .open:hover strong { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
-  .rooms .open span { display: block; overflow-wrap: anywhere; }
-  .rooms strong { font-size: 20px; letter-spacing: .05em; }
-  .rooms .take-off { flex: none; padding: 0 20px 0 16px; color: var(--mid); border-radius: inherit; }
-  .rooms .take-off:hover { color: var(--ink); }
-  .rooms :disabled { cursor: default; }
   .password { position: relative; display: block; }
   .password input { padding-right: 76px; }
   .password button { position: absolute; right: 2px; top: 2px; bottom: 2px; padding: 0 14px; font-weight: 600; border-radius: var(--r); }
   .sign-in { display: grid; align-items: center; gap: 0 clamp(32px, 6vw, 96px); padding-top: max(12px, 3vh); padding-bottom: 48px; }
   .sign-in .tv { display: none; }
   .entry-page > .muted { margin-top: 10px; font-size: 17px; }
+
+  /* the teacher's pages: a menu on the left, and one page at a time beside it */
+  #desk { display: none; }
+  [data-page="desk"] #desk { display: grid; }
+  [data-page="desk"] .site-bar { display: none; }
+  .desk-nav { display: flex; flex-direction: column; gap: 4px; padding: 20px 16px; background: var(--fill); }
+  .desk-nav .brand { min-height: 48px; padding: 0 12px; }
+  .desk-nav .btn.main { margin: 18px 0 14px; }
+  .desk-nav ul { list-style: none; display: grid; gap: 4px; }
+  .desk-nav li a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border-radius: var(--r); color: inherit; font-weight: 600; text-decoration: none; }
+  .desk-nav li a:hover { background: rgba(255, 252, 250, .5); }
+  .desk-nav li a[aria-current] { background: var(--panel); }
+  .desk-nav li svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--mid); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .desk-foot { margin-top: auto; padding: 16px 12px 0; font-size: 15px; }
+  .desk-foot p { overflow-wrap: anywhere; line-height: 1.35; }
+  .desk-main { min-width: 0; padding: 40px clamp(20px, 4.5vw, 72px) 64px; }
+  .desk-main > section, .desk-head, #deskProblem { max-width: 1080px; }
+  .desk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 28px; }
+  .desk-head > div { min-width: 0; overflow-wrap: anywhere; }
+  .desk-head p { margin-top: 6px; font-size: 17px; }
+  #front .desk-main h2 { font-size: 24px; line-height: 1.25; }
+  .desk-main p { text-wrap: pretty; }
+  #deskProblem { margin-bottom: 20px; }
+  .card { padding: 24px; border-radius: 22px; background: var(--panel); }
+  .desk-form { display: grid; gap: 22px; max-width: 520px; }
+  .desk-form.wide { max-width: 760px; }
+  .desk-form .field small, .desk-form legend + small { font-size: 15px; font-weight: 400; color: var(--mid); }
+  .desk-form .btn { justify-self: start; }
+  .desk-form fieldset { border: 0; min-width: 0; display: grid; gap: 4px; }
+  .desk-form legend { font-weight: 600; margin-bottom: 4px; }
+  .desk-form .check { font-weight: 400; font-size: 17px; }
+  .desk-form textarea { min-height: 320px; font: 400 18px/1.55 var(--read); resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  #newCode { max-width: 240px; font-size: 22px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  #openPage .entry-page { max-width: 448px; }
+  #openPage .entry { margin-top: 0; }
+  #openPage #landingTitle, #openPage #signedInRow, #openPage #switchRole { display: none; }
+
+  .desk-list { list-style: none; display: grid; gap: 10px; }
+  .desk-list li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; padding: 18px 20px 18px 24px; border-radius: 22px; background: var(--panel); }
+  .desk-list strong { display: block; font-size: 19px; font-weight: 600; line-height: 1.3; }
+  .desk-list strong a { color: inherit; text-decoration: none; }
+  .desk-list strong a::after { content: ''; position: absolute; inset: 0; border-radius: 22px; }
+  .desk-list li:hover strong a { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  .desk-list strong a:focus-visible { outline: 0; }
+  .desk-list strong a:focus-visible::after { outline: 3px solid var(--btn); outline-offset: 2px; }
+  .desk-list li > * { min-width: 0; overflow-wrap: anywhere; }
+  .desk-list .btn { position: relative; grid-column: 2; grid-row: 1 / span 2; min-width: 5.5em; }
+  .desk-list .facts { grid-column: 1; display: flex; flex-wrap: wrap; gap: 0 18px; color: var(--mid); }
+  .code { font-weight: 600; letter-spacing: .05em; color: var(--ink); }
+  .here { color: var(--ok); font-weight: 600; }
+  .desk-after { margin-top: 24px; }
+  .next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 24px; padding: 20px 24px; border-radius: 22px; background: var(--fill); }
+  .next p { margin-top: 2px; }
+  .archived summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+  .archived ul { margin-top: 8px; }
+
+  #startHere { display: flex; flex-direction: column; gap: 28px; }
+  .start { list-style: none; display: grid; gap: 16px; }
+  .start li { padding: 20px 24px 24px; border-radius: 22px; background: var(--panel); }
+  .start img { display: none; width: 100%; height: auto; border-radius: 14px; margin-bottom: 18px; }
+  .start p { margin-top: 6px; font-size: 17px; color: var(--mid); }
+  .start-go { order: -1; }
+
+  .room-cards { display: grid; gap: 16px; align-items: start; }
+  .room-cards > div { display: grid; gap: 16px; min-width: 0; }
+  .card h2 + * { margin-top: 12px; }
+  .card { overflow-wrap: anywhere; }
+  .card .reading-name { font: 500 21px/1.3 var(--read); }
+  .card .big-code { font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: .04em; }
+  .card svg.qr { display: block; width: 180px; max-width: 100%; margin: 14px 0; border-radius: 12px; background: #fff; }
+  .students { list-style: none; }
+  .students li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--rule); }
+  .students li:first-child { border: 0; }
+  .students li span:first-child { min-width: 0; }
+  .students li span + span { flex: none; color: var(--mid); }
+  @media (min-width: 720px) {
+    .start { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .start li { padding: 14px 14px 24px; }
+    .start li > :not(img) { margin-left: 10px; margin-right: 10px; }
+    .start img { display: block; }
+    .start-go { order: 0; }
+    .room-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); }
+  }
+  @media (min-width: 900px) {
+    [data-page="desk"] #desk { grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
+    .desk-nav { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; }
+  }
+  @media (max-width: 899px) {
+    .desk-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 10px 12px; gap: 6px 8px; }
+    .desk-nav .btn.main { margin: 0; min-height: 44px; }
+    .desk-nav ul { grid-column: 1 / -1; display: flex; }
+    .desk-nav li { flex: 1 1 auto; }
+    .desk-nav li a { justify-content: center; min-height: 44px; padding: 0 8px; }
+    .desk-nav li svg, .desk-foot { display: none; }
+    .desk-main { padding-top: 28px; }
+  }
 
   /* the front page */
   #home { font-size: 17px; line-height: 1.55; }
@@ -689,17 +779,106 @@
   </div>
 </main>
 
+<!-- a teacher's own pages, once signed in -->
+<div id="desk">
+  <nav class="desk-nav" aria-label="Teacher menu">
+    <a class="brand" href="#rooms"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#6B4A63"/><path d="M8 11h16M8 21h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Close Reader</a>
+    <a class="btn main" href="#new">New room</a>
+    <ul>
+      <li><a href="#rooms" data-for="rooms room new open"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="2"/><path d="M7 17h6"/></svg>Rooms</a></li>
+      <li><a href="#readings" data-for="readings reading"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 3h8l3 3v11h-11zM7.5 9h5M7.5 12.5h5"/></svg><span>Saved readings</span></a></li>
+      <li><a href="#account" data-for="account"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6.5" r="3.5"/><path d="M3.5 17c.6-3.5 3.2-5 6.5-5s5.900 1.5 6.5 5"/></svg>Account</a></li>
+    </ul>
+    <div class="desk-foot"><p class="muted" id="deskEmail"></p>
+      <button type="button" class="btn-text" onclick="signOut()">Sign out</button></div>
+  </nav>
+
+  <main class="desk-main">
+    <div class="desk-head">
+      <div><h1 id="deskTitle" tabindex="-1">Your rooms</h1><p class="muted" id="deskAbout" hidden></p></div>
+      <div class="row" id="deskActions"></div>
+    </div>
+    <p class="error" id="deskProblem" role="alert" hidden></p>
+    <p class="muted" id="deskLoading" role="status">Loading…</p>
+
+    <section id="roomsPage" hidden>
+      <div id="startHere" hidden>
+        <ol class="start">
+          <li><img src="img/room.webp" width="1200" height="900" alt=""><h2>1. Make a room</h2><p>One for each class. It comes with a short code.</p></li>
+          <li><img src="img/paste.webp" width="1200" height="900" alt=""><h2>2. Add a reading</h2><p>Paste any text you like: a poem, a speech, a page of a novel.</p></li>
+          <li><img src="img/join.webp" width="1040" height="780" alt=""><h2>3. Invite your students</h2><p>They type the code on their own devices, with no account. Their notes appear beside the lines.</p></li>
+        </ol>
+        <div class="row start-go"><a class="btn main" href="#new">Make your first room</a>
+          <a class="btn soft" href="#new/sample">Try it with a sample reading</a></div>
+      </div>
+      <div id="nextStep" class="next" hidden></div>
+      <ul class="desk-list" id="roomList"></ul>
+      <p class="muted desk-after" id="haveCode">Already use a room that isn’t here? <a class="link" href="#open">Open it with its code</a></p>
+      <details class="archived desk-after" id="archivedRooms" hidden><summary></summary><ul class="desk-list" id="archivedList"></ul></details>
+    </section>
+
+    <section id="roomPage" hidden></section>
+
+    <section id="newPage" hidden>
+      <form class="desk-form" novalidate onsubmit="event.preventDefault(); makeRoom()">
+        <label class="field">Class name
+          <input type="text" id="newLabel" maxlength="80" placeholder="Period 3 English" autocomplete="off">
+          <small>Only you see this. You can leave it empty.</small></label>
+        <label class="field" id="newNameRow">Your name
+          <input type="text" id="newName" maxlength="80" placeholder="Ms Ortiz" autocomplete="off">
+          <small>What your students call you. It goes on any notes you write.</small></label>
+        <label class="field">Room code
+          <input type="text" id="newCode" maxlength="8" autocomplete="off" spellcheck="false" oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')">
+          <small>Students type this to join. Keep this one, or choose your own.</small></label>
+        <fieldset><legend>Start with</legend>
+          <label class="check"><input type="radio" name="startWith" value="empty" checked><span>An empty room. You’ll paste a text next.</span></label>
+          <label class="check"><input type="radio" name="startWith" value="sample"><span>A sample: the opening of “The Tell-Tale Heart”</span></label>
+          <label class="check" id="startSavedRow"><input type="radio" name="startWith" value="saved"><span>One of your saved readings</span></label>
+          <label class="field" id="newSavedRow" hidden><span class="sr-only">Saved reading</span><select id="newSaved"></select></label>
+        </fieldset>
+        <button type="submit" class="btn main" id="makeBtn">Make the room</button>
+      </form>
+    </section>
+
+    <section id="openPage" hidden></section>
+
+    <section id="readingsPage" hidden>
+      <p id="noReadings" class="muted" style="font-size:17px" hidden>Nothing saved yet. Add a text here and you can use it in any of your rooms.</p>
+      <ul class="desk-list" id="deskReadings"></ul>
+    </section>
+
+    <section id="readingPage" hidden>
+      <form class="desk-form wide" novalidate onsubmit="event.preventDefault(); saveReading()">
+        <label class="field">Title <input type="text" id="rdTitle" autocomplete="off"></label>
+        <label class="field">Author or source <input type="text" id="rdSource" autocomplete="off"></label>
+        <label class="field">Text <textarea id="rdText" placeholder="Paste any text here"></textarea></label>
+        <div class="row"><button type="submit" class="btn main" id="rdSaveBtn">Save</button>
+          <a class="btn" href="#readings">Cancel</a>
+          <button type="button" class="btn" id="rdDeleteBtn" onclick="deleteReading()">Delete</button></div>
+      </form>
+    </section>
+
+    <section id="accountPage" hidden>
+      <form class="desk-form" novalidate onsubmit="event.preventDefault(); saveMyName()">
+        <label class="field">Your name
+          <input type="text" id="myName" maxlength="80" placeholder="What your students call you" autocomplete="off">
+          <small>It goes on any notes you write.</small></label>
+        <div class="row"><button type="submit" class="btn soft">Save name</button><span id="nameSaved" role="status"></span></div>
+      </form>
+      <div class="desk-form" style="margin-top:36px">
+        <div><h2>Email and password</h2><p id="accountEmail" style="margin-top:8px; overflow-wrap:anywhere"></p></div>
+        <div class="row"><button type="button" class="btn soft" onclick="sendPasswordLink()">Email me a link to change my password</button><span id="linkSent" role="status"></span></div>
+        <button type="button" class="btn-text" style="justify-self:start" onclick="signOut()">Sign out</button>
+      </div>
+    </section>
+  </main>
+</div>
+
 <!-- joining as a student, or opening a room as its teacher -->
 <main id="landing">
-  <div class="entry-page">
+  <div class="entry-page" id="entryPage">
   <h1 id="landingTitle" tabindex="-1">Join your class</h1>
   <p class="muted" id="returning" style="margin-top:28px" hidden></p>
-
-  <section id="myRooms" class="entry" aria-labelledby="landingTitle" hidden>
-    <p class="muted" id="roomsNote" role="status"></p>
-    <ul class="rooms" id="roomList"></ul>
-    <button type="button" class="btn soft" id="otherRoomBtn" onclick="showOtherRoom()">Open or make another room</button>
-  </section>
 
   <form id="joinForm" class="entry" novalidate onsubmit="event.preventDefault(); joinRoom()">
     <div id="invitedRow" hidden>
@@ -730,7 +909,6 @@
     <p class="muted" id="studentHint">Your teacher has the code. You don’t need an account.</p>
     <button type="button" class="btn" id="otherCodeBtn" onclick="useOtherCode()" hidden>Use a different code</button>
   </form>
-  <button type="button" class="btn-text" id="backToRoomsBtn" onclick="showMyRooms()" style="margin-top:14px" hidden>Back to your rooms</button>
   <p id="signedInRow" style="margin-top:22px; overflow-wrap:anywhere" hidden>
     Signed in as <strong id="teacherEmail"></strong>.
     <button type="button" class="btn-text" onclick="signOut()">Sign out</button>
@@ -944,7 +1122,7 @@
     </div>
     <button class="needs-reading" onclick="togglePanel('exportPanel')">Export</button>
     <button class="needs-reading" onclick="togglePanel('freshPanel')">Start fresh</button>
-    <button onclick="exitRoom()">Exit room</button>
+    <button id="exitBtn" onclick="exitRoom()">Exit room</button>
   </div>
 
   <section class="panel for-teachers" id="peoplePanel" aria-labelledby="peopleHeading" hidden>
@@ -1014,6 +1192,7 @@ if (!window.firebase || !firebase.auth || !firebase.database) {
     error.hidden = false;
   });
   ['homeJoin', 'signinBtn', 'joinBtn'].forEach(id => { document.getElementById(id).disabled = true; });
+  if (PAGES[pageName()] === 'desk') location.hash = 'signin'; // which shows the message
 }
 </script>
 <script>
@@ -1058,9 +1237,7 @@ let invited         = false; // opened from a teacher's link or QR code
 let roomKind        = null;  // 'new', 'owned' or 'old' (has a password), once looked up
 let roomCheckSeq    = 0;
 let roomCheckTimer  = null;
-let myRooms         = null;  // the signed-in teacher's rooms by code, once loaded
-let roomsLoading    = false;
-let otherRoom       = false; // showing the form for a room that isn't in that list
+let resumeOpen      = false; // signing in part-way through opening a room by its code
 let signInReason    = '';    // why the sign-in page was opened, if the form sent them there
 let linkingRoom     = false; // moving an old room to an account
 
@@ -1491,14 +1668,31 @@ function goTo(name, replace) {
 
 function pageChanged() {
   if (ROOM_ID) return;
-  const name = pageName();
-  if (PAGES[name] === 'signin' && teacherAccount()) { goTo('open', true); return; }
+  const name = pageName(), account = teacherAccount();
+  if (!['signin', 'signup', 'open'].includes(name)) resumeOpen = false;
+  if (PAGES[name] === 'signin' && account) { goTo(resumeOpen ? 'open' : 'rooms', true); return; }
+  if (PAGES[name] === 'desk' && accountKnown && !account) { goTo('signin', true); return; }
   if (PAGES[name] === 'join' && asTeacher !== (name === 'open')) chooseRole(name === 'open');
   if (PAGES[name] === 'signin') renderSignIn(name === 'signup');
-  document.title = { signin: 'Sign in', signup: 'Create an account', join: 'Join your class', open: 'Open a room' }[name];
-  document.title = document.title && PAGES[name] ? `${document.title} | Close Reader` : 'Close Reader';
+
+  // with an account, opening a room by its code is one of the teacher's pages
+  const deskOpen = name === 'open' && !!account;
+  const place = $(deskOpen ? 'openPage' : 'landing');
+  if ($('entryPage').parentNode !== place) place.append($('entryPage'));
+  if (deskOpen) {
+    document.documentElement.dataset.page = 'desk';
+    if (!resumeOpen) { $('inCode').value = ''; formError(''); checkRoom(); if (!$('inName').value) $('inName').value = account.displayName || ''; }
+    resumeOpen = false;
+  }
+  const page = document.documentElement.dataset.page;
+  stopRooms();
+  if (page === 'desk') { clearDeskForms(); openDesk(); }
+
+  const title = DESK_TITLES[page === 'desk' && name] || { signin: 'Sign in', signup: 'Create an account', join: 'Join your class', open: 'Open a room' }[name];
+  document.title = title && PAGES[name] ? `${title} | Close Reader` : 'Close Reader';
+  if (page === 'desk' && name === 'room' && myRooms) document.title = `${$('deskTitle').textContent} | Close Reader`;
   scrollTo(0, 0);
-  $({ signin: 'signinTitle', join: 'landingTitle' }[PAGES[name]] || 'homeTitle').focus({ preventScroll: true });
+  $({ signin: 'signinTitle', join: 'landingTitle', desk: 'deskTitle' }[page] || 'homeTitle').focus({ preventScroll: true });
 }
 
 function renderSignIn(creating) {
@@ -1551,11 +1745,11 @@ async function signIn() {
   }
   btn.disabled = false;
   btn.textContent = label;
-  if (PAGES[pageName()] === 'signin') { if (teacherAccount()) goTo('open', true); else btn.focus(); }
+  if (PAGES[pageName()] === 'signin') { if (teacherAccount()) goTo(resumeOpen ? 'open' : 'rooms', true); else btn.focus(); }
 }
 
 // The form can't go on without an account. It keeps what has been entered.
-function needAccount(why) { signInReason = why; otherRoom = true; goTo('signin'); }
+function needAccount(why) { signInReason = why; resumeOpen = true; goTo('signin'); }
 
 async function signOut() {
   await teacherAuth.signOut();
@@ -1564,52 +1758,155 @@ async function signOut() {
 
 function accountChanged() {
   const account = teacherAccount();
-  $('barSignIn').textContent = account ? 'Open a room' : 'Sign in';
-  $('barSignIn').href = account ? '#open' : '#signin';
+  accountKnown = true;
+  $('barSignIn').textContent = account ? 'Your rooms' : 'Sign in';
+  $('barSignIn').href = account ? '#rooms' : '#signin';
   document.querySelectorAll('.teacher-link').forEach(a => {
-    a.textContent = account ? 'Open a room' : 'Create a teacher account';
-    a.href = account ? '#open' : '#signup';
+    a.textContent = account ? 'Your rooms' : 'Create a teacher account';
+    a.href = account ? '#rooms' : '#signup';
   });
-  const uid = account ? account.uid : null;
-  if (uid !== roomsOf) { // someone signed in or out
-    roomsOf = uid;
-    myRooms = null;
-    roomsLoading = false;
-    if (!uid) otherRoom = false;
-    renderRooms();
-    if (uid) loadRooms();
+  const uid = account ? account.uid : null, changed = uid !== deskUid;
+  if (changed) { // someone signed in or out
+    stopRooms();
+    deskUid = uid;
+    myRooms = myReadings = null;
+    roomPeople = {};
+    clearDeskForms();
   }
   renderLanding();
-  if (account && !ROOM_ID && PAGES[pageName()] === 'signin') goTo('open', true);
+  if (ROOM_ID) return;
+  const page = pageName();
+  if (account && PAGES[page] === 'signin') goTo(resumeOpen ? 'open' : 'rooms', true);
+  else if (PAGES[page] === 'desk' ? changed || !account : page === 'open' && changed) pageChanged();
 }
 
-// ── A teacher's list of rooms ─────────────────────────────────────────────────
+function clearDeskForms() { ['newPage', 'readingPage', 'accountPage'].forEach(id => { delete $(id).dataset.filled; }); }
+
+// ── The teacher's pages ───────────────────────────────────────────────────────
+// #rooms, #room/CODE, #new, #open, #readings, #reading/ID and #account.
+//
 // Nobody can ask the database which rooms an account owns, so each room is added to
-// the teacher's own list when they open it. Without the rule for that in the README
-// there is no list, and the form asks for a code as it did before.
-let roomsOf = null; // whose rooms are in myRooms
-function roomsRef(uid) { return teacherApp.database().ref(`teachers/${uid}/rooms`); }
+// the teacher's own list when they make or open it: teachers/{uid}/rooms. Without the
+// rule for that in the README, rooms are opened by their code instead.
+const DESK_TITLES = { rooms: 'Your rooms', room: 'Room', new: 'New room', open: 'Open a room with its code',
+  readings: 'Saved readings', reading: 'Add a reading', account: 'Account' };
+const SAMPLE = {
+  title: 'The Tell-Tale Heart', source: 'Edgar Allan Poe, 1843',
+  question: 'What do you notice about the person telling this story?',
+  rawText: `True! Nervous, very, very dreadfully nervous I had been and am; but why will you say that I am mad? The disease had sharpened my senses, not destroyed, not dulled them. Above all was the sense of hearing acute. I heard all things in the heaven and in the earth. I heard many things in hell. How, then, am I mad? Hearken! and observe how healthily, how calmly I can tell you the whole story.
 
-async function loadRooms() {
-  const uid = roomsOf;
-  roomsLoading = true;
-  let found = {};
-  try {
-    found = (await Promise.race([
-      roomsRef(uid).once('value'),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), 5000))
-    ])).val() || {};
-  } catch (e) { console.warn('No list of rooms:', e.message); }
-  if (uid !== roomsOf) return; // signed out, or someone else signed in
-  roomsLoading = false;
-  myRooms = found;
+It is impossible to say how first the idea entered my brain; but once conceived, it haunted me day and night. Object there was none. Passion there was none. I loved the old man. He had never wronged me. He had never given me insult. For his gold I had no desire. I think it was his eye! Yes, it was this! He had the eye of a vulture, a pale blue eye, with a film over it. Whenever it fell upon me, my blood ran cold; and so by degrees, very gradually, I made up my mind to take the life of the old man, and thus rid myself of the eye forever.`
+};
+const CODE_WORDS = 'MAPLE RIVER CEDAR AMBER OCEAN HAZEL CORAL OLIVE ROBIN LILAC ACORN BIRCH CLOUD DAISY EMBER FERN GROVE HERON IRIS LARK MOSS OTTER PEARL QUILL REED STONE TULIP WREN PLUM'.split(' ');
+
+let accountKnown = false; // Firebase has said whether anyone is signed in
+let deskUid      = null;  // whose rooms and readings these are
+let myRooms      = null;  // by code, once loaded
+let myReadings   = null;  // by id, once loaded
+let deskProblem  = false; // they could not be loaded
+let roomPeople   = {};    // code: who has joined, for the rooms being watched
+let watched      = [];    // stops watching each of those
+let shownRoom    = null;  // { code, content, notes } for #room/CODE
+let madeCode     = null;  // a room claimed here whose reading may not have been sent
+
+function deskRef(path) { return teacherApp.database().ref(`teachers/${deskUid}/${path}`); }
+function onDesk() { return !ROOM_ID && document.documentElement.dataset.page === 'desk'; }
+function roomLabel(code) { return (myRooms[code] && myRooms[code].label) || code; }
+function roomsByDate() { return Object.entries(myRooms || {}).sort(([, x], [, y]) => y.openedAt - x.openedAt); }
+function openRooms() { return roomsByDate().filter(([, r]) => !r.archived); }
+function myName() {
   const last = roomsByDate()[0];
-  if (last && !ROOM_ID && !$('inName').value) $('inName').value = last[1].name;
-  renderRooms();
-  renderLanding();
+  return teacherAccount().displayName || (last ? last[1].name : '');
 }
 
-function roomsByDate() { return Object.entries(myRooms || {}).sort(([, x], [, y]) => y.openedAt - x.openedAt); }
+function deskError(text, fieldId) {
+  $('deskProblem').textContent = text;
+  $('deskProblem').hidden = !text;
+  if (text) $('deskProblem').scrollIntoView({ block: 'nearest' });
+  if (text && fieldId) $(fieldId).focus();
+}
+
+async function loadDesk() {
+  const uid = deskUid;
+  try {
+    const [rooms, readings] = await withTimeout(Promise.all(
+      ['rooms', 'readings'].map(path => deskRef(path).once('value').then(snap => snap.val() || {}))));
+    if (uid !== deskUid) return; // signed out, or someone else signed in
+    myRooms = rooms; myReadings = readings; deskProblem = false;
+  } catch (e) {
+    if (uid !== deskUid) return;
+    console.warn('Rooms and readings not loaded:', e.message || e.code);
+    deskProblem = /permission/i.test(e.message || e.code) ? 'rules' : 'network';
+  }
+  if (!onDesk()) return;
+  showDesk(true);
+}
+
+// Opening a page: it draws what is known, and draws again when the rest arrives
+function openDesk() {
+  stopRooms();
+  shownRoom = null;
+  deskError('');
+  showDesk();
+  if (deskUid) loadDesk();
+}
+
+function showDesk(loaded) {
+  const page = pageName(), ready = !!deskUid && (!!myRooms || page === 'open' || page === 'account');
+  const failed = !!deskUid && !myRooms && !!deskProblem;
+  document.querySelectorAll('.desk-nav [data-for]').forEach(a => {
+    if (a.dataset.for.split(' ').includes(page)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  $('deskEmail').textContent = deskUid ? teacherAccount().email : '';
+  $('deskTitle').textContent = DESK_TITLES[page];
+  $('deskAbout').hidden = true;
+  $('deskActions').innerHTML = '';
+  $('deskLoading').hidden = ready;
+  $('deskLoading').innerHTML = !failed ? 'Loading…' : `${deskProblem === 'rules'
+    ? 'Your list of rooms isn’t switched on for this site yet. Whoever runs it needs to add the new database rules from the README.'
+    : 'Your rooms could not be reached. Check the internet and refresh this page.'} <a class="link" href="#open">Open a room with its code</a>`;
+  ['rooms', 'room', 'new', 'open', 'readings', 'reading', 'account'].forEach(p => { $(p + 'Page').hidden = p !== page || !ready; });
+  if (!ready) return;
+  // a form keeps what has been typed when the lists load again
+  if (page === 'rooms') renderRooms();
+  if (page === 'room') renderRoomPage(loaded);
+  if (page === 'new') renderNewRoom();
+  if (page === 'readings') renderReadings();
+  if (page === 'reading') renderReadingForm();
+  if (page === 'account' && !$('accountPage').dataset.filled) {
+    $('accountPage').dataset.filled = '1';
+    $('accountEmail').textContent = teacherAccount().email;
+    ['nameSaved', 'linkSent'].forEach(id => { $(id).textContent = ''; });
+  }
+  if (page === 'account' && document.activeElement !== $('myName')) $('myName').value = myName();
+  if (loaded && (page === 'rooms' || page === 'room')) watchRooms(page === 'room' ? [pageDetail()] : openRooms().slice(0, 40).map(([code]) => code));
+}
+
+// Who is in each room, as it changes
+function watchRooms(codes) {
+  stopRooms();
+  codes.filter(code => myRooms[code]).forEach(code => {
+    const ref = teacherApp.database().ref(`rooms/${code}/people`);
+    const got = snap => {
+      roomPeople[code] = Object.values(snap.val() || {}).filter(p => p && p.name);
+      if (!onDesk()) return;
+      if (pageName() === 'rooms') renderRooms(); else if (shownRoom) renderStudents();
+    };
+    ref.on('value', got, () => { /* not this account's room any more */ });
+    watched.push(() => ref.off('value', got));
+  });
+}
+function stopRooms() { watched.forEach(stop => stop()); watched = []; }
+
+// One entry per person, though they may have joined from several devices
+function studentsIn(code) {
+  const all = new Map();
+  (roomPeople[code] || []).forEach(p => {
+    const key = personKey({ studentName: p.name }), was = all.get(key);
+    all.set(key, { name: p.name, here: !!p.on || !!(was && was.here), notes: 0 });
+  });
+  return all;
+}
 
 function whenOpened(time) {
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(time).setHours(0, 0, 0, 0)) / 864e5);
@@ -1619,50 +1916,289 @@ function whenOpened(time) {
   return 'Opened ' + new Date(time).toLocaleDateString('en', { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
-function renderRooms() {
-  $('roomList').innerHTML = roomsByDate().map(([code, r]) => `<li>
-    <button type="button" class="open" data-code="${escHtml(code)}" onclick="openMyRoom(this)"><strong>${escHtml(code)}</strong>
-      <span>${escHtml(r.title || 'No reading yet')}</span><span class="muted when">${whenOpened(r.openedAt)}</span></button>
-    <button type="button" class="take-off" data-code="${escHtml(code)}" onclick="takeOffList(this.dataset.code)" aria-label="Remove ${escHtml(code)} from this list">Remove</button></li>`).join('');
+function roomRow([code, r]) {
+  const students = [...studentsIn(code).values()], here = students.filter(s => s.here).length;
+  const c = escHtml(code);
+  return `<li><div><strong><a href="#room/${c}">${escHtml(r.label || code)}</a></strong><span>${escHtml(r.title || 'No reading yet')}</span></div>
+    <div class="facts">${r.label ? `<span class="code">${c}</span>` : ''}${here ? `<span class="here">${plural(here, 'student')} here now</span>`
+      : students.length ? `<span>${plural(students.length, 'student')}</span>` : ''}<span>${whenOpened(r.openedAt)}</span></div>
+    <button type="button" class="btn soft" data-code="${c}" onclick="openMyRoom(this)" aria-label="Open ${escHtml(r.label || code)}">Open</button></li>`;
 }
 
-async function openMyRoom(btn) {
+function setHtml(el, html) { // only when it differs, so that focus stays where it is
+  if (el.dataset.html === html) return;
+  el.dataset.html = html;
+  el.innerHTML = html;
+}
+
+function renderRooms() {
+  const rooms = openRooms(), archived = roomsByDate().filter(([, r]) => r.archived);
+  const isNew = !rooms.length && !archived.length;
+  $('deskTitle').textContent = isNew ? 'Welcome to Close Reader' : 'Your rooms';
+  $('deskAbout').textContent = isNew ? 'Three steps to your first class.' : 'Every room is in the archive. Make a new one, or move one back.';
+  $('deskAbout').hidden = rooms.length > 0;
+  $('startHere').hidden = !isNew;
+  setHtml($('roomList'), rooms.map(roomRow).join(''));
+  $('archivedRooms').hidden = !archived.length;
+  $('archivedRooms').firstElementChild.textContent = `Archived rooms, ${archived.length}`;
+  setHtml($('archivedList'), archived.map(roomRow).join(''));
+
+  // someone's first room: what to do next
+  let next = '';
+  if (rooms.length === 1 && !archived.length) {
+    const [code, r] = rooms[0], c = escHtml(code);
+    if (!r.title) next = `<div><h2>Next, add a reading</h2><p class="muted">Open the room and paste any text.</p></div>
+      <button type="button" class="btn main" data-code="${c}" onclick="openMyRoom(this)">Add a reading</button>`;
+    else if (roomPeople[code] && !roomPeople[code].length) next = `<div><h2>Next, invite your students</h2><p class="muted">Put the code on the board. They join from their own devices.</p></div>
+      <button type="button" class="btn main" data-code="${c}" onclick="openMyRoom(this, true)">Show the code on the board</button>`;
+  }
+  setHtml($('nextStep'), next);
+  $('nextStep').hidden = !next;
+}
+
+// Into a room from any of these pages
+async function openMyRoom(btn, invite) {
   const { code } = btn.dataset;
+  if ($('joinBtn').disabled) return;
+  const label = btn.textContent;
+  deskError('');
+  btn.disabled = true;
+  btn.textContent = 'Opening…';
   $('inCode').value = code;
-  $('inName').value = myRooms[code].name;
+  $('inName').value = myName() || myRooms[code].name;
   roomCheckSeq++; // a lookup still on its way is for some other code
   roomKind = 'owned';
   linkingRoom = false;
-  btn.querySelector('.when').textContent = 'Opening…';
-  $('roomList').querySelectorAll('button').forEach(b => { b.disabled = true; });
+  asTeacher = true;
   await joinRoom();
-  renderRooms();
-  if (!ROOM_ID && teacherAccount()) { otherRoom = true; renderLanding(); } // the form says what went wrong
+  btn.disabled = false;
+  btn.textContent = label;
+  if (ROOM_ID) { if (invite) openInvite(); return; }
+  deskError($('formError').textContent || 'This room could not be opened. Try again.');
+  formError('');
 }
 
-function showOtherRoom() {
-  otherRoom = true;
-  $('inCode').value = '';
-  formError('');
-  checkRoom();
-  $('inCode').focus();
-}
-function showMyRooms() {
-  otherRoom = false;
-  formError('');
-  renderLanding();
-  $('landingTitle').focus();
+// ── One room ──
+function inviteUrl(code) { return `${location.origin}${location.pathname.replace(/index\.html$/, '')}?room=${code}`; }
+
+function renderRoomPage(loaded) {
+  const code = pageDetail(), r = myRooms[code];
+  if (!r) {
+    $('roomPage').innerHTML = '<p class="muted">This room isn’t in your list. <a class="link" href="#rooms">See your rooms</a></p>';
+    return;
+  }
+  const c = escHtml(code);
+  $('deskTitle').textContent = roomLabel(code);
+  document.title = `${roomLabel(code)} | Close Reader`;
+  $('deskAbout').textContent = `${r.label ? `Room ${code}. ` : ''}${whenOpened(r.openedAt)}${r.archived ? '. Archived' : ''}`;
+  $('deskAbout').hidden = false;
+  $('deskActions').innerHTML = `<button type="button" class="btn main" data-code="${c}" onclick="openMyRoom(this)">Open room</button>`;
+  if (shownRoom && shownRoom.code === code) return;
+  shownRoom = { code, content: undefined, notes: null };
+  const qr = qrCode(inviteUrl(code));
+  $('roomPage').innerHTML = `<div class="room-cards"><div>
+      <div class="card"><h2>Reading</h2><div id="roomReading"></div></div>
+      <div class="card"><h2 id="studentsHeading">Students</h2><div id="roomStudents"></div></div>
+    </div><div>
+      <div class="card"><h2>Join code</h2><p class="big-code">${c}</p>
+        ${qr ? qrSvg(qr, 'QR code for the link to this room', 'qr') : ''}
+        <div class="row"><button type="button" class="btn soft" data-code="${c}" onclick="openMyRoom(this, true)">Show on the board</button>
+        <button type="button" class="btn-text" onclick="copyRoomLink(this)">Copy link</button></div>
+        <label class="field" id="roomLinkRow" hidden>Link to this room <input type="text" readonly value="${escHtml(inviteUrl(code))}" onfocus="this.select()"></label></div>
+      <form class="card desk-form" novalidate onsubmit="event.preventDefault(); renameRoom()">
+        <label class="field">Class name <input type="text" id="roomLabel" maxlength="80" placeholder="Period 3 English" autocomplete="off" value="${escHtml(r.label || '')}"></label>
+        <div class="row"><button type="submit" class="btn soft">Save name</button><span id="labelSaved" role="status"></span></div>
+        <button type="button" class="btn-text" style="justify-self:start" onclick="archiveRoom()">${r.archived ? 'Move back to your rooms' : 'Archive this room'}</button>
+      </form></div></div>`;
+  renderStudents();
+  loadRoomPage(shownRoom);
 }
 
-async function takeOffList(code) {
-  if (!confirm(`Remove ${code} from this list? The room, its reading and its notes are kept. Opening it with its code puts it back here.`)) return;
-  try { await withTimeout(roomsRef(roomsOf).child(code).remove()); }
-  catch (e) { alert('The list could not be changed. Check the internet and try again.'); return; }
-  if (!myRooms) return;
-  delete myRooms[code];
-  renderRooms();
-  renderLanding();
-  $('landingTitle').focus();
+async function loadRoomPage(room) {
+  const ref = teacherApp.database().ref(`rooms/${room.code}`);
+  try {
+    const [content, notes] = await withTimeout(Promise.all(['content', 'annotations'].map(p => ref.child(p).once('value').then(s => s.val()))));
+    room.content = content; room.notes = notes || {};
+  } catch (e) { room.failed = true; }
+  if (room === shownRoom && $('roomReading')) renderStudents();
+}
+
+function renderStudents() {
+  const { code, content, notes, failed } = shownRoom;
+  if (!$('roomReading')) return;
+  $('roomReading').innerHTML = failed ? '<p class="muted">This could not be loaded. Check the internet and refresh this page.</p>'
+    : content === undefined ? '<p class="muted">Loading…</p>'
+    : content && content.rawText ? `<p class="reading-name">${escHtml(content.title || 'Untitled')}</p>
+        <p class="muted">${[content.source, plural(splitWords(content.rawText).length, 'word')].filter(Boolean).map(escHtml).join(', ')}</p>`
+    : '<p class="muted">No reading yet. Open the room to paste one.</p>';
+
+  const students = studentsIn(code);
+  let total = 0;
+  Object.values(notes || {}).forEach(byStudent => Object.values(byStudent || {}).forEach(n => {
+    if (!n || !n.text || !n.tags || n.replyTo || (deskUid && n.uid === deskUid)) return;
+    const key = personKey(n), was = students.get(key) || { name: n.studentName || 'Anonymous', here: false, notes: 0 };
+    students.set(key, { ...was, notes: was.notes + 1 });
+    total++;
+  }));
+  const rows = [...students.values()].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
+  $('studentsHeading').textContent = rows.length ? `${plural(rows.length, 'student')}, ${plural(total, 'note')}` : 'Students';
+  $('roomStudents').innerHTML = rows.length ? `<ul class="students">${rows.map(s => `<li><span>${escHtml(s.name)}</span>
+      <span>${[s.here ? '<span class="here">Here now</span>' : '', notes ? (s.notes ? plural(s.notes, 'note') : s.here ? 'no notes yet' : 'No notes yet') : ''].filter(Boolean).join(', ')}</span></li>`).join('')}</ul>`
+    : '<p class="muted">Nobody has joined yet. Students show up here once they type the code.</p>';
+}
+
+async function copyRoomLink(btn) {
+  try { await navigator.clipboard.writeText(inviteUrl(shownRoom.code)); btn.textContent = 'Link copied'; }
+  catch (e) { $('roomLinkRow').hidden = false; $('roomLinkRow').querySelector('input').focus(); }
+}
+
+async function changeRoom(changes) {
+  const code = shownRoom.code;
+  deskError('');
+  try { await withTimeout(deskRef(`rooms/${code}`).update(changes)); }
+  catch (e) { deskError('This could not be saved. Check the internet and try again.'); return false; }
+  Object.assign(myRooms[code], changes);
+  return true;
+}
+async function renameRoom() {
+  if (!await changeRoom({ label: $('roomLabel').value.trim() || null })) return;
+  if (pageName() !== 'room') return;
+  renderRoomPage();
+  $('labelSaved').textContent = 'Saved';
+}
+async function archiveRoom() {
+  const { code } = shownRoom, archived = !myRooms[code].archived;
+  if (archived && !confirm(`Archive ${roomLabel(code)}? It moves out of your list, and you can move it back. The reading and notes are kept, and students can still open it with the code.`)) return;
+  if (await changeRoom({ archived: archived || null })) goTo('rooms');
+}
+
+// ── A new room ──
+function suggestCode() {
+  const word = CODE_WORDS[Math.floor(Math.random() * CODE_WORDS.length)];
+  return word + (100 + Math.floor(Math.random() * 900));
+}
+
+function renderNewRoom() {
+  const form = $('newPage');
+  const saved = Object.entries(myReadings || {}).sort(([, x], [, y]) => x.title.localeCompare(y.title));
+  const chosen = $('newSaved').value;
+  $('newSaved').innerHTML = saved.map(([id, r]) => `<option value="${escHtml(id)}">${escHtml(r.title)}</option>`).join('');
+  $('startSavedRow').hidden = !saved.length;
+  if (!form.dataset.filled) {
+    form.dataset.filled = '1';
+    $('newLabel').value = '';
+    $('newName').value = myName();
+    $('newNameRow').hidden = !!myName();
+    $('newCode').value = suggestCode();
+    const from = pageDetail();
+    $('newSaved').value = from in (myReadings || {}) ? from : (saved[0] || [''])[0];
+    const start = from === 'sample' ? 'sample' : from in (myReadings || {}) ? 'saved' : 'empty';
+    document.querySelector(`[name="startWith"][value="${start}"]`).checked = true;
+  } else if (chosen) $('newSaved').value = chosen;
+  startChanged();
+}
+function startWith() { return document.querySelector('[name="startWith"]:checked').value; }
+function startChanged() { $('newSavedRow').hidden = startWith() !== 'saved'; }
+
+async function makeRoom() {
+  const btn = $('makeBtn'), code = $('newCode').value, name = $('newName').value.trim(), label = $('newLabel').value.trim();
+  if (btn.disabled) return;
+  deskError('');
+  if (!name) { $('newNameRow').hidden = false; deskError('Enter your name.', 'newName'); return; }
+  if (!code) { deskError('Enter a room code.', 'newCode'); return; }
+  const from = { sample: SAMPLE, saved: (myReadings || {})[$('newSaved').value] }[startWith()];
+  const uid = deskUid;
+  btn.disabled = true;
+  btn.textContent = 'Making the room…';
+  try {
+    const database = teacherApp.database(), { config, owner, kind } = await lookUpRoom(database, code);
+    if (kind === 'new') {
+      await withTimeout(config.update({ ownerUid: uid, createdAt: Date.now() }));
+      madeCode = code;
+    } else if (owner !== uid || code !== madeCode) { // unless it is from a try that was cut off
+      deskError(owner === uid ? `You already have a room with the code ${code}. Choose another.` : `The code ${code} is taken. Choose another.`, 'newCode');
+      return;
+    }
+    if (from) await withTimeout(database.ref(`rooms/${code}/content`).set({
+      title: from.title, source: from.source || '', rawText: from.rawText, look: 'soft', question: from.question || null,
+      tags: from.tags || DEFAULT_TAGS, publishedAt: Date.now(), phrases: [from.rawText]
+    }));
+    const entry = { openedAt: Date.now(), name, title: from ? from.title.slice(0, 200) : '', ...(label ? { label } : {}) };
+    await withTimeout(deskRef(`rooms/${code}`).set(entry)).catch(e => console.warn('Not added to the list of rooms:', e.message));
+    if (uid !== deskUid) return;
+    madeCode = null;
+    OWNS_ROOM = true;
+    enterRoom({ code, name, teacher: true, uid });
+  } catch (e) {
+    deskError(signInError(e));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Make the room';
+  }
+}
+
+// ── Saved readings ──
+function renderReadings() {
+  const list = Object.entries(myReadings || {}).sort(([, x], [, y]) => x.title.localeCompare(y.title));
+  $('deskActions').innerHTML = '<a class="btn soft" href="#reading/new">Add a reading</a>';
+  $('noReadings').hidden = list.length > 0;
+  setHtml($('deskReadings'), list.map(([id, r]) => `<li><div><strong><a href="#reading/${escHtml(id)}">${escHtml(r.title)}</a></strong></div>
+    <div class="facts">${[r.source, plural(splitWords(r.rawText).length, 'word')].filter(Boolean).map(x => `<span>${escHtml(x)}</span>`).join('')}</div>
+    <a class="btn soft" href="#new/${escHtml(id)}" aria-label="Make a room with ${escHtml(r.title)}">Make a room</a></li>`).join(''));
+}
+
+function renderReadingForm() {
+  const id = pageDetail(), r = (myReadings || {})[id];
+  $('deskTitle').textContent = r ? 'Edit reading' : 'Add a reading';
+  $('deskAbout').textContent = 'Rooms that already use it don’t change.';
+  $('deskAbout').hidden = !r;
+  $('rdDeleteBtn').hidden = !r;
+  if ($('readingPage').dataset.filled === id) return;
+  $('readingPage').dataset.filled = id;
+  $('rdTitle').value = r ? r.title : '';
+  $('rdSource').value = r ? r.source || '' : '';
+  $('rdText').value = r ? r.rawText : '';
+}
+
+async function saveReading() {
+  const btn = $('rdSaveBtn'), rawText = $('rdText').value.trim();
+  if (btn.disabled) return;
+  deskError('');
+  if (!splitWords(rawText).length) { deskError('Paste some text first.', 'rdText'); return; }
+  const id = pageDetail() in (myReadings || {}) ? pageDetail() : deskRef('readings').push().key;
+  const reading = { title: $('rdTitle').value.trim() || 'Untitled Reading', source: $('rdSource').value.trim(), rawText, savedAt: Date.now() };
+  btn.disabled = true;
+  try {
+    await withTimeout(deskRef(`readings/${id}`).update(reading));
+    myReadings = { ...myReadings, [id]: { ...(myReadings || {})[id], ...reading } };
+    goTo('readings');
+  } catch (e) { deskError('The reading could not be saved. Check the internet and try again.'); }
+  finally { btn.disabled = false; }
+}
+
+async function deleteReading() {
+  const id = pageDetail();
+  if (!confirm(`Delete “${myReadings[id].title}” from your saved readings? Rooms that use it keep it.`)) return;
+  try { await withTimeout(deskRef(`readings/${id}`).remove()); }
+  catch (e) { deskError('The reading could not be deleted. Check the internet and try again.'); return; }
+  delete myReadings[id];
+  goTo('readings');
+}
+
+// ── Account ──
+async function saveMyName() {
+  const name = $('myName').value.trim();
+  deskError('');
+  $('nameSaved').textContent = '';
+  if (!name) { deskError('Enter your name.', 'myName'); return; }
+  try { await withTimeout(teacherAccount().updateProfile({ displayName: name })); $('nameSaved').textContent = 'Saved'; }
+  catch (e) { deskError(signInError(e)); }
+}
+async function sendPasswordLink() {
+  const { email } = teacherAccount();
+  deskError('');
+  try { await withTimeout(teacherAuth.sendPasswordResetEmail(email)); $('linkSent').textContent = 'Sent. Check your spam folder too.'; }
+  catch (e) { deskError(signInError(e)); }
 }
 
 // Called with the reading's title when the room opens, and again if that changes
@@ -1671,7 +2207,7 @@ function rememberRoom(title) {
   title = (title || '').slice(0, 200);
   if (!OWNS_ROOM || title === listedTitle) return;
   listedTitle = title;
-  roomsRef(MY_UID).child(ROOM_ID).update({ openedAt: Date.now(), name: MY_NAME, title })
+  teacherApp.database().ref(`teachers/${MY_UID}/rooms/${ROOM_ID}`).update({ openedAt: Date.now(), name: MY_NAME, title })
     .catch(e => console.warn('Not added to the list of rooms:', e.message));
 }
 
@@ -1705,16 +2241,9 @@ function renderLanding() {
   const known        = invited && !asTeacher; // the code came with a link, or was checked on the front page
 
   const going        = !$('returning').hidden; // on the way back into a room
-  const hasRooms     = !!account && !!myRooms && Object.keys(myRooms).length > 0;
-  const listed       = asTeacher && !otherRoom && (hasRooms || (!!account && roomsLoading));
 
-  $('landingTitle').textContent = listed ? 'Your rooms' : asTeacher ? 'Open a room' : 'Join your class';
-  show('myRooms', listed && !going);
-  show('joinForm', !listed && !going);
-  show('roomsNote', roomsLoading);
-  $('roomsNote').textContent = roomsLoading ? 'Finding your rooms…' : '';
-  show('otherRoomBtn', !roomsLoading);
-  show('backToRoomsBtn', asTeacher && !listed && hasRooms && !going);
+  $('landingTitle').textContent = asTeacher ? 'Open a room' : 'Join your class';
+  show('joinForm', !going);
   show('invitedRow', known);
   $('invitedCode').textContent = code;
   show('codeRow', !known);
@@ -1727,7 +2256,7 @@ function renderLanding() {
   show('switchRole', !known);
 
   const hint = !asTeacher ? ''
-    : !code               ? 'Choose a code for your room, or enter one you already use.'
+    : !code               ? account ? 'Enter the code your students use.' : 'Choose a code for your room, or enter one you already use.'
     : !roomKind           ? 'Checking the room code…'
     : linkingRoom         ? 'Enter the room’s password once more. The room will then belong to your account, and its password stops working.'
     : roomKind === 'new'  ? `${code} is free. ${account ? 'Open it' : 'Sign in'} and the room is yours.`
@@ -1736,7 +2265,7 @@ function renderLanding() {
   show('teacherHint', !!hint);
 
   show('roomPwRow', old);
-  $('linkBtn').textContent = linkingRoom ? 'Cancel linking' : 'Link this room to an account (optional)';
+  $('linkBtn').textContent = linkingRoom ? 'Cancel linking' : account ? 'Add this room to your account' : 'Link this room to an account (optional)';
   show('signedInRow', asTeacher && !!account);
   $('teacherEmail').textContent = account ? account.email : '';
 
@@ -2017,6 +2546,8 @@ function enterRoom({ code, name, teacher, uid }) {
   $('room').hidden = false;
   document.body.classList.toggle('teacher', teacher);
   $('barCode').textContent = code;
+  $('exitBtn').textContent = teacher && teacherAccount() ? 'Back to your rooms' : 'Exit room';
+  stopRooms();
   $('editRoom').textContent = `Room ${code}`;
   $('writeBtn').className = teacher ? 'btn' : 'btn main'; // on the TV, reading notes comes first
   if (teacher) showNames(localStorage.getItem('closereader_hidenames') === '', true);
@@ -3519,8 +4050,7 @@ function showNames(on, quietly = false) {
 
 // ── Invite students ───────────────────────────────────────────────────────────
 function openInvite() {
-  const page = location.origin + location.pathname.replace(/index\.html$/, '');
-  const link = `${page}?room=${ROOM_ID}`;
+  const link = inviteUrl(ROOM_ID), page = link.split('?')[0];
   // a long address breaks at its dots, not in the middle of a name
   $('inviteSite').innerHTML = escHtml(page.replace(/^https?:\/\//, '').replace(/\/$/, '')).replace(/([./])/g, '$1<wbr>');
   $('inviteCode').textContent = ROOM_ID;
@@ -3531,11 +4061,14 @@ function openInvite() {
 
   const qr = qrCode(link);
   $('inviteScan').textContent = qr ? 'Scan the code, or go to' : 'Go to';
-  $('inviteQr').innerHTML = !qr ? '' :
-    `<svg viewBox="-4 -4 ${qr.length + 8} ${qr.length + 8}" shape-rendering="crispEdges" role="img" aria-label="QR code for the link to this room">
-      <path d="${qr.map((row, y) => row.map((on, x) => on ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>`;
+  $('inviteQr').innerHTML = qr ? qrSvg(qr, 'QR code for the link to this room') : '';
   renderPeople();
   showScreen('invite');
+}
+
+function qrSvg(qr, label, cls = '') {
+  return `<svg class="${cls}" viewBox="-4 -4 ${qr.length + 8} ${qr.length + 8}" shape-rendering="crispEdges" role="img" aria-label="${label}">
+      <path d="${qr.map((row, y) => row.map((on, x) => on ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>`;
 }
 
 async function copyInvite() {
@@ -3788,8 +4321,9 @@ function exitRoom() {
   hideNotice();
   clearTimeout(epCheckTimer);
   const wasTeacher = IS_TEACHER;
-  if (wasTeacher) teacherAuth.signOut();
-  ROOM_ID = null; MY_ID = null; MY_UID = null; MY_NAME = null; IS_TEACHER = false; OWNS_ROOM = false; listedTitle = null; otherRoom = false;
+  const toDesk = wasTeacher && !!teacherAccount();
+  if (wasTeacher && !toDesk) teacherAuth.signOut(); // only the nameless one behind a room password
+  ROOM_ID = null; MY_ID = null; MY_UID = null; MY_NAME = null; IS_TEACHER = false; OWNS_ROOM = false; listedTitle = null;
   published = null; currentText = ''; words = []; wordEls = [];
   currentTags = []; allAnnotations = {}; shownNotes = []; replies = new Map();
   people = null; spotlight = null; spotWaiting = false; notesLoaded = false;
@@ -3819,7 +4353,7 @@ function exitRoom() {
   renderLanding();
   $('homeCode').value = $('inCode').value;
   $('front').hidden = false;
-  goTo(wasTeacher ? 'home' : 'join', true);
+  goTo(toDesk ? 'rooms' : wasTeacher ? 'home' : 'join', true);
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────
@@ -3867,6 +4401,8 @@ function exitRoom() {
   checkRoom();
   $('annNote').addEventListener('input', formChanged);
   $('replyText').addEventListener('input', replyChanged);
+  document.querySelectorAll('[name="startWith"]').forEach(el => el.addEventListener('change', startChanged));
+  if (PAGES[pageName()] === 'desk') pageChanged();
   $('sayBtn').hidden = !canSpeak;
   window.addEventListener('pagehide', () => stopSpeech());
   $('epCustomTag').addEventListener('keydown', e => { if (e.key === 'Enter') addCustomTag(); });
