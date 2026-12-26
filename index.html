@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236B4A63'/%3E%3Cpath d='M8 11h16M8 21h9' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- media="print" until it has loaded, so a slow or blocked font server never holds up the page -->
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=Literata:opsz,wght@7..72,400..600&family=Vollkorn:wght@400..600&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=Lexend:wght@400..600&family=Literata:opsz,wght@7..72,400..600&family=Vollkorn:wght@400..600&display=swap">
 <style>
   /* ── Templates ─────────────────────────────────────────────────────────────────
      A teacher picks one for the room. Tag colours are in the script, in TAG_COLORS. */
@@ -139,6 +139,12 @@
     /* let a sideways finger drag select words; up/down still scrolls */
     touch-action: pan-y pinch-zoom;
   }
+  /* a reader's own choices, on their screen only */
+  #room[data-letters="easy"] { --read: Lexend, Verdana, sans-serif; }
+  #room[data-spacing="wide"] #phrases { line-height: 2; letter-spacing: .03em; word-spacing: .14em; }
+
+  .question { margin: 0 0 14px; font-size: 18px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+  #questionBar { flex: none; margin: 0; padding: 6px 20px 8px; text-align: left; max-height: 30%; overflow-y: auto; }
   #text { white-space: pre-wrap; overflow-wrap: break-word; }
   .para-gap { display: block; height: .6em; }
   .word { cursor: pointer; border-radius: 3px; }
@@ -146,7 +152,7 @@
   #text .empty { white-space: normal; padding: 32px 0; color: var(--mid); font: 17px/1.5 Figtree, sans-serif; }
 
   /* highlights are drawn behind the words, one box for each line they cover */
-  #marks, #picking { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  #marks, #picking, #saying { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
   .mark { position: absolute; border-radius: var(--mark-r); background: var(--wash); }
   .mark::after {
     content: ''; position: absolute; left: var(--mark-x); right: var(--mark-x); bottom: 12%;
@@ -157,6 +163,10 @@
   .mark.open { background: var(--open); }
   .mark.open::after { display: none; }
   .mark.inside { background: none; }
+  .mark.spot { background: none; box-shadow: 0 0 0 max(2px, .06em) var(--btn); }
+  .mark.spot::after, .mark.saying::after { display: none; }
+  .mark.saying { background: var(--fill); }
+  .mark.saying.now { background: var(--pick); }
 
   /* how many students marked a passage, beside it on wide screens */
   #labels { display: none; }
@@ -172,7 +182,7 @@
     background: var(--panel); box-shadow: var(--shade);
   }
   .sheet-head { display: flex; align-items: flex-start; gap: 12px; }
-  .sheet-head > div { flex: 1; min-width: 0; }
+  .sheet-head > div:first-child { flex: 1; min-width: 0; }
   #sheetQuote { font: 500 19px/1.35 var(--read); max-height: 4.05em; overflow-y: auto; overflow-wrap: anywhere; }
   #sheetCounts { display: flex; flex-wrap: wrap; gap: 0 1em; margin-top: 4px; font-size: 16px; font-weight: 600; }
   .icon { flex: none; width: 44px; height: 44px; margin: -8px -10px 0 0; display: grid; place-items: center; }
@@ -182,8 +192,21 @@
   .note .tags { font-weight: 600; }
   .note .tags span + span::before { content: ', '; color: var(--mid); }
   .note .text { white-space: pre-wrap; }
-  .note .acts { display: inline-flex; gap: 6px; margin-left: 2px; }
-  .note .acts button { padding: 8px 5px; margin: -8px 0; font-size: .92em; font-weight: 600; color: var(--mid); text-decoration: underline; text-underline-offset: .2em; }
+  .note .acts, .replies .acts { display: inline-flex; gap: 6px; margin-left: 2px; }
+  .note .acts button, .replies .acts button { padding: 8px 5px; margin: -8px 0; font-size: .92em; font-weight: 600; color: var(--mid); text-decoration: underline; text-underline-offset: .2em; }
+  .talk { display: inline-flex; gap: 6px; color: var(--mid); }
+  .talk button { padding: 8px 5px; margin: -8px 0; font-size: .92em; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+  .talk button:first-child { margin-left: -3px; }
+  .talk button[aria-pressed="true"] { color: var(--btn); }
+  .note .talk { display: flex; margin-top: 4px; }
+  .note .count { font-size: .92em; font-weight: 600; color: var(--mid); }
+  .replies { list-style: none; margin: 6px 0 0 1.2em; display: grid; gap: 4px; font-size: .95em; }
+  .replies b { font-weight: 600; }
+  #sheetFrom { font-weight: 600; color: var(--btn); }
+  .head-tools { flex: none; display: flex; align-items: center; margin: -8px -10px 0 0; }
+  .head-tools .icon { margin: 0; }
+  #spotBtn { min-height: 44px; padding: 0 12px; }
+  #replyForm { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
   .wide-row { display: flex; flex-direction: column; gap: 8px; position: sticky; bottom: 0; padding-top: 6px; background: var(--panel); box-shadow: 0 20px var(--panel); }
 
   #noteForm { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
@@ -211,6 +234,14 @@
   .filters { flex: none; display: flex; gap: 8px; }
   .filters .field { flex: 1; }
   .filters select { padding: 0 8px; font-size: 16px; font-weight: 600; }
+  .panel p + p, .panel p + .btn, .panel .btn + p { margin-top: 12px; }
+  .panel .stack { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .panel h3 { margin-top: 16px; font-size: 1em; font-weight: 600; }
+  .people { list-style: none; margin-top: 4px; }
+  .people li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; overflow-wrap: anywhere; }
+  .people li span:last-child { flex: none; color: var(--mid); }
+  .choice { margin-top: 14px; }
+  .choice > span { display: block; margin-bottom: 6px; font-weight: 600; }
   #noteCount { flex: none; margin-top: 8px; color: var(--mid); }
   #allNotesList { flex: 1; min-height: 0; overflow-y: auto; margin-top: 8px; padding: 0 3px 8px; }
   #allNotesList .note { margin: 6px 0 12px; }
@@ -218,7 +249,7 @@
   button.quote { padding: 4px 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 
   /* ── Messages ──────────────────────────────────────────────────────────────── */
-  #notice, #hint {
+  #notice, #hint, #speaker {
     flex: none; align-self: center; position: relative; z-index: 2;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 14px;
     max-width: calc(100% - 40px); margin: 8px 20px 14px; padding: 10px 18px;
@@ -226,6 +257,8 @@
   }
   @media (max-width: 420px) { #hint { font-size: 15px; padding: 10px 12px; max-width: calc(100% - 16px); margin: 8px 8px 14px; } }
   #notice.err { background: var(--panel); box-shadow: 0 0 0 2px var(--err); }
+  #speaker button { min-height: 44px; padding: 0 6px; font-weight: 600; }
+  #speaker button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .2em; }
   #notice button { min-height: 32px; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
 
   /* ── Edit reading ──────────────────────────────────────────────────────────── */
@@ -281,6 +314,34 @@
   #inviteQr { flex: none; width: min(100%, 39vw, 78vh); min-width: min(100%, 280px); }
   #inviteQr svg { display: block; width: 100%; background: #fff; border-radius: 1vw; }
 
+  /* ── Summary and saved readings ────────────────────────────────────────────── */
+  .summary { max-width: 1760px; margin: 0 auto; padding: max(16px, 1.6vw) clamp(20px, 3vw, 64px) 48px; font-size: max(17px, 1.35vw); line-height: 1.35; }
+  .summary h2, .library h2 { font: 500 max(30px, 2.6vw)/1.15 var(--read); }
+  .summary h3 { font-size: 1.15em; font-weight: 600; margin-bottom: .7em; }
+  .summary section { min-width: 0; }
+  .summary .grid { display: grid; gap: max(32px, 2.8vw) 4.5vw; margin-top: max(20px, 1.8vw); }
+  .summary .grid > div { display: grid; gap: max(32px, 2.8vw); align-content: start; min-width: 0; }
+  .summary ol, .summary ul { list-style: none; display: grid; gap: .8em; }
+  .top-passage { display: grid; grid-template-columns: 1.9em minmax(0, 1fr); width: 100%; text-align: left; align-items: baseline; }
+  .top-passage > b { font-size: 1.25em; font-weight: 700; color: var(--c); }
+  .top-passage .words { font: 500 1.25em/1.3 var(--read); overflow-wrap: anywhere; }
+  .top-passage:hover .words { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  .top-passage .which { grid-column: 2; color: var(--mid); }
+  .tag-bar { display: grid; grid-template-columns: 7em 2em minmax(0, 1fr); align-items: center; gap: .5em; width: 100%; text-align: left; }
+  .tag-bar span:first-child { overflow-wrap: anywhere; }
+  .tag-bar b { text-align: right; font-weight: 700; }
+  .tag-bar i { height: .8em; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--u); }
+  .tag-bar:hover span { text-decoration: underline; text-underline-offset: .2em; }
+  .split { display: flex; gap: 2px; height: .8em; margin: .4em 0 .25em; }
+  .split i { background: var(--u); }
+  .split i:first-child { border-radius: 4px 0 0 4px; } .split i:last-child { border-radius: 0 4px 4px 0; }
+  .split-names { display: flex; justify-content: space-between; color: var(--mid); }
+  .library { max-width: 980px; margin: 0 auto; padding: 20px 24px 48px; }
+  .library ul { list-style: none; margin-top: 20px; }
+  .library li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 16px 0; border-top: 1px solid var(--rule); }
+  .library li > div { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+  .library li strong { display: block; font: 500 21px/1.3 var(--read); }
+
   /* ── Wide screens: a student's laptop ──────────────────────────────────────── */
   @media (min-width: 900px) {
     .bar { padding: 8px 24px 4px 32px; }
@@ -297,12 +358,13 @@
     #privateHint { width: fit-content; margin-left: max(32px, calc((100vw - 1066px) / 2)); }
     #notesHere { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 36px; }
     .wide-row { flex-direction: row-reverse; justify-content: flex-end; flex-wrap: wrap; }
+    .summary .grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
     #noteForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 32px; }
     #noteForm .field textarea { height: 100%; min-height: 106px; }
     .form-actions { grid-column: 1 / -1; }
     .form-actions .main { flex: 0 1 280px; }
     @media (hover: hover) {
-      .note .acts { opacity: 0; }
+      .note .acts, .replies .acts { opacity: 0; }
       .note:hover .acts, .note:focus-within .acts { opacity: 1; }
     }
 
@@ -310,6 +372,7 @@
        so the words fall on the same lines on a laptop and on the TV it's shown on. */
     body.teacher .bar { padding: max(6px, .5vw) 2vw max(4px, .3vw) 3vw; gap: 4px 1.4vw; font-size: max(16px, 1.15vw); }
     body.teacher #barTitle { font-size: max(17px, 1.3vw); }
+    body.teacher #questionBar { padding: .1vw 5vw .7vw 3vw; font-size: max(20px, 1.9vw); }
     body.teacher .room-name { margin-right: .8vw; }
     body.teacher .room-name strong { font-size: 1.35em; }
     body.teacher #reading { padding: .9vw 0 4vw 3vw; scrollbar-gutter: stable; }
@@ -329,11 +392,19 @@
     body.teacher #notesHere { grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 1.2vw 3vw; margin: .7vw 0 .4vw; }
     body.teacher .panel { right: 2vw; width: max(340px, 25vw); padding: 1.3vw 1.7vw; font-size: max(16px, 1.45vw); }
     body.teacher #notesPanel { width: max(360px, 31vw); bottom: 1.5vw; }
-    body.teacher #menu > button, body.teacher #menu .check { min-height: max(44px, 3vw); }
+    body.teacher #menu > button, body.teacher #menu .check { min-height: max(40px, 2.7vw); }
+    body.teacher .panel textarea { font-size: 1em; }
+    body.teacher .panel .stack .btn, body.teacher .wide-row .btn, body.teacher #spotBtn { min-height: max(48px, 2.9vw); }
     body.teacher .note .who { font-size: .8em; }
   }
 
-  @media (max-width: 899px) { .edit-side { max-width: none; } }
+  @media (max-width: 899px) {
+    .edit-side { max-width: none; }
+    body.teacher .sheet-head { flex-wrap: wrap; gap: 4px; }
+    body.teacher .sheet-head > div:first-child { flex-basis: 100%; order: 1; }
+    body.teacher .head-tools { width: calc(100% + 10px); }
+    body.teacher #spotBtn { margin-right: auto; padding: 0; }
+  }
   @media (prefers-reduced-motion: no-preference) {
     #sheet, .panel { animation: rise .16s ease-out; }
     @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
@@ -412,8 +483,10 @@
     <span class="room-name"><span class="for-teachers">Room </span><strong id="barCode"></strong></span>
     <div class="tools">
       <span id="sync" hidden></span>
-      <button class="btn" aria-label="A− smaller text" onclick="changeSize(-1)">A−</button>
-      <button class="btn larger" aria-label="A+ larger text" onclick="changeSize(1)">A+</button>
+      <button class="btn soft for-teachers" id="spotChip" onclick="stopSpotlight()" hidden>Stop showing on every screen</button>
+      <button class="btn for-teachers" aria-label="A− smaller text" onclick="changeSize(-1)">A−</button>
+      <button class="btn larger for-teachers" aria-label="A+ larger text" onclick="changeSize(1)">A+</button>
+      <button class="btn larger for-students" id="viewBtn" aria-label="Aa reading options" aria-expanded="false" aria-controls="viewPanel" onclick="togglePanel('viewPanel')">Aa</button>
       <button class="btn for-students" id="notesBtn" aria-expanded="false" aria-controls="notesPanel" onclick="togglePanel('notesPanel')">My notes</button>
       <button class="btn for-students" onclick="exitRoom()">Exit</button>
       <button class="btn soft for-teachers" id="menuBtn" aria-expanded="false" aria-controls="menu" onclick="togglePanel('menu')">Menu</button>
@@ -422,15 +495,18 @@
   <p class="banner" id="offlineHint" hidden>No connection. Keep this page open and your notes will be sent when you’re back online.</p>
   <p class="banner for-students" id="privateHint" hidden>Private for now. Only you and your teacher can see your notes.</p>
 
+  <button class="question for-teachers" id="questionBar" title="Change the question" onclick="togglePanel('askPanel')" hidden></button>
+
   <!-- reading -->
   <div class="screen" id="reading">
     <div class="page">
       <div class="reading-head">
         <h1 class="reading-title" id="readingTitle" tabindex="-1"></h1>
         <p class="reading-source" id="readingSource"></p>
+        <p class="question" id="questionTop" hidden></p>
       </div>
       <div id="phrases" role="group" aria-label="Reading" aria-describedby="keyboardHelp">
-        <div id="marks" aria-hidden="true"></div><div id="picking" aria-hidden="true"></div>
+        <div id="marks" aria-hidden="true"></div><div id="picking" aria-hidden="true"></div><div id="saying" aria-hidden="true"></div>
         <div id="text"></div>
       </div>
       <div id="labels" aria-hidden="true"></div>
@@ -470,8 +546,32 @@
               <button class="btn soft" onclick="addCustomTag()">Add</button></div></div>
           <p class="muted" style="margin-top:6px">Up to 30 characters</p>
         </fieldset>
+        <div><h3>Your readings</h3>
+          <p class="muted" id="libraryAbout">Save this text to use it again in any of your rooms.</p>
+          <div id="libraryBtns"><button class="btn-text" onclick="saveToLibrary()">Save this reading</button><br>
+            <button class="btn-text" onclick="showScreen('library')">Open saved readings</button></div></div>
         <div id="publishInfo" hidden><h3>When you publish</h3><p class="muted" id="publishNote" role="status"></p></div>
       </div>
+    </div>
+  </div>
+
+  <!-- saved readings (teacher) -->
+  <div class="screen" id="library" hidden>
+    <div class="library">
+      <div class="between"><h2 id="libraryHeading" tabindex="-1">Saved readings</h2>
+        <button class="btn soft" onclick="showScreen('edit')">Back to editing</button></div>
+      <p class="muted" id="libraryNote" role="status" style="margin-top:16px"></p>
+      <ul id="libraryList"></ul>
+    </div>
+  </div>
+
+  <!-- summary (teacher) -->
+  <div class="screen" id="summary" hidden>
+    <div class="summary">
+      <div class="between"><h2 id="summaryHeading" tabindex="-1">Summary</h2>
+        <button class="btn soft" onclick="showScreen('reading')">Back to the reading</button></div>
+      <p class="muted" id="summaryAbout"></p>
+      <div class="grid" id="summaryBody"></div>
     </div>
   </div>
 
@@ -486,8 +586,10 @@
         <div class="columns" id="lookChoices"></div>
       </fieldset>
       <div class="columns" style="margin-top:max(28px,2.6vw)">
-        <div><h3 style="margin-bottom:.6em">Text size on this screen</h3>
-          <div class="switch" id="sizeChoices" role="group" aria-label="Text size on this screen"></div></div>
+        <div><h3>Reading on this screen</h3>
+          <div class="choice"><span>Text size</span><div class="switch size-choices" role="group" aria-label="Text size"></div></div>
+          <div class="choice"><span>Spacing</span><div class="switch spacing-choices" role="group" aria-label="Spacing"></div></div>
+          <div class="choice"><span>Letters</span><div class="switch letter-choices" role="group" aria-label="Letters"></div></div></div>
         <div><h3>Class notes</h3>
           <label class="check"><input type="checkbox" class="share-notes" onchange="shareNotes(this.checked)">Students see all notes</label>
           <label class="check"><input type="checkbox" class="show-names" onchange="showNames(this.checked)">Names on this screen</label></div>
@@ -505,6 +607,7 @@
       <div class="invite-body">
         <div class="invite-words">
           <h2 id="inviteHeading" tabindex="-1">Join the room</h2>
+          <p class="muted" id="inviteHere" hidden></p>
           <p class="muted"><span id="inviteScan">Scan the code, or go to</span> <strong id="inviteSite" style="color:var(--ink)"></strong></p>
           <p class="muted">and enter <strong id="inviteCode" style="color:var(--ink)"></strong></p>
           <label class="field" id="inviteLinkRow" style="margin-top:1em" hidden>Link to this room
@@ -517,13 +620,22 @@
 
   <p id="hint" hidden><span id="hintText"></span></p>
   <p id="keyboardHelp" class="sr-only">Move between words with the arrow keys, hold Shift to select several, and press Enter to read or add notes.</p>
+  <div id="speaker" role="group" aria-label="Reading aloud" hidden>
+    <button id="speakPause" onclick="pauseSpeech()">Pause</button>
+    <button id="speakSlow" aria-pressed="false" onclick="slowSpeech()">Slower</button>
+    <button onclick="stopSpeech()">Stop reading</button>
+  </div>
   <div id="notice" role="status" hidden><span id="noticeText"></span><button id="noticeBtn" hidden></button></div>
 
   <!-- notes on the selected words, and the form to add one -->
   <section id="sheet" aria-label="Notes on this passage" hidden>
     <div class="sheet-head">
-      <div><p id="sheetQuote"></p><h2 id="sheetCounts" tabindex="-1"></h2></div>
+      <div><p id="sheetFrom" hidden>Your teacher is showing this</p><p id="sheetQuote"></p><h2 id="sheetCounts" tabindex="-1"></h2></div>
+      <div class="head-tools">
+      <button class="btn for-teachers" id="spotBtn" onclick="toggleSpotlight()">Show on every screen</button>
+      <button class="icon" id="sayBtn" aria-label="Read this passage aloud" title="Read this passage aloud" onclick="startSpeech(activeSelection.start, activeSelection.end)"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5v5h3.5L11 17.500V4.500L6.500 8.500zM14.500 8a4 4 0 0 1 0 6M17 5.500a7.500 7.500 0 0 1 0 11"/></svg></button>
       <button class="icon" id="closeBtn" aria-label="Close" onclick="clearSelection()"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+      </div>
     </div>
     <div id="notesPart">
       <ul id="notesHere"></ul>
@@ -540,22 +652,77 @@
         <button type="button" class="btn" id="deleteBtn" onclick="deleteMine()">Delete note</button>
       </div>
     </form>
+    <form id="replyForm" onsubmit="event.preventDefault(); sendReply()" hidden>
+      <div class="note" id="replyingTo"></div>
+      <label class="field">Your reply<textarea id="replyText" rows="2" maxlength="1000"></textarea></label>
+      <div class="form-actions">
+        <button type="submit" class="btn main">Send reply</button>
+        <button type="button" class="btn" onclick="setSheet('notes')">Cancel</button>
+      </div>
+    </form>
   </section>
 
   <!-- menu (teacher) -->
   <div class="panel for-teachers" id="menu" role="group" aria-label="Menu" hidden>
+    <button id="peopleBtn" onclick="togglePanel('peoplePanel')">Students</button>
     <button onclick="openInvite()">Invite students</button>
     <button id="allNotesBtn" onclick="togglePanel('notesPanel')">All notes</button>
+    <button class="needs-reading" onclick="showScreen('summary')">Summary</button>
+    <button class="needs-reading" id="askBtn" onclick="togglePanel('askPanel')">Ask a question</button>
+    <button class="needs-reading" onclick="readFromHere()">Read aloud</button>
     <button id="editBtn" onclick="showScreen('edit')">Edit reading</button>
     <button onclick="showScreen('settings')">Settings</button>
     <div class="group">
       <label class="check"><input type="checkbox" class="share-notes" onchange="shareNotes(this.checked)">Students see all notes</label>
       <label class="check"><input type="checkbox" class="show-names" onchange="showNames(this.checked)">Names on this screen</label>
     </div>
-    <button id="exportPdfBtn" onclick="exportPDF()">Export PDF</button>
-    <button onclick="exportData()">Export data</button>
+    <button class="needs-reading" onclick="togglePanel('exportPanel')">Export</button>
+    <button class="needs-reading" onclick="togglePanel('freshPanel')">Start fresh</button>
     <button onclick="exitRoom()">Exit room</button>
   </div>
+
+  <section class="panel for-teachers" id="peoplePanel" aria-labelledby="peopleHeading" hidden>
+    <div class="panel-head"><h2 id="peopleHeading" tabindex="-1">Students</h2><button class="btn" onclick="togglePanel(null)">Close</button></div>
+    <div id="peopleBody"></div>
+  </section>
+
+  <section class="panel for-teachers" id="askPanel" aria-labelledby="askHeading" hidden>
+    <div class="panel-head"><h2 id="askHeading" tabindex="-1">Question</h2><button class="btn" onclick="togglePanel(null)">Close</button></div>
+    <form class="stack" onsubmit="event.preventDefault(); saveQuestion($('askText').value.trim())">
+      <label class="field"><span class="muted" style="font-weight:400">Everyone sees it above the reading.</span>
+        <textarea id="askText" rows="3" maxlength="200" placeholder="Where do you stop trusting him?"></textarea></label>
+      <button type="submit" class="btn main">Show question</button>
+      <button type="button" class="btn" id="askRemove" onclick="saveQuestion('')">Remove question</button>
+    </form>
+  </section>
+
+  <section class="panel for-teachers" id="exportPanel" aria-labelledby="exportHeading" hidden>
+    <div class="panel-head"><h2 id="exportHeading" tabindex="-1">Export</h2><button class="btn" onclick="togglePanel(null)">Close</button></div>
+    <div class="stack">
+      <button class="btn soft" id="exportPdfBtn" onclick="exportPDF()">PDF to print</button>
+      <button class="btn soft" onclick="exportCSV()">Spreadsheet</button>
+      <button class="btn soft" onclick="exportData()">All data</button>
+    </div>
+    <p class="muted">The spreadsheet has a row for each note, with students’ names. It opens in Excel or Google Sheets.</p>
+  </section>
+
+  <section class="panel for-teachers" id="freshPanel" aria-labelledby="freshHeading" hidden>
+    <div class="panel-head"><h2 id="freshHeading" tabindex="-1">Start fresh</h2><button class="btn" onclick="togglePanel(null)">Close</button></div>
+    <p id="freshAbout"></p>
+    <div class="stack">
+      <button class="btn soft" id="freshExport" onclick="exportCSV()">Export a spreadsheet first</button>
+      <button class="btn main" id="freshBtn" onclick="clearNotes()"></button>
+    </div>
+  </section>
+
+  <!-- how the text looks on this screen (student) -->
+  <section class="panel for-students" id="viewPanel" aria-labelledby="viewHeading" hidden>
+    <div class="panel-head"><h2 id="viewHeading" tabindex="-1">Reading options</h2><button class="btn" onclick="togglePanel(null)">Close</button></div>
+    <div class="choice"><span>Text size</span><div class="switch size-choices" role="group" aria-label="Text size"></div></div>
+    <div class="choice"><span>Spacing</span><div class="switch spacing-choices" role="group" aria-label="Spacing"></div></div>
+    <div class="choice"><span>Letters</span><div class="switch letter-choices" role="group" aria-label="Letters"></div></div>
+    <div class="stack"><button class="btn soft" onclick="readFromHere()">Read the text aloud</button></div>
+  </section>
 
   <!-- every note in the room -->
   <section class="panel" id="notesPanel" aria-labelledby="notesHeading" hidden>
@@ -627,8 +794,10 @@ let creatingAccount = false;
 let linkingRoom     = false; // moving an old room to an account
 
 let look            = 'soft'; // the room's template
-let screen          = 'reading'; // or 'edit', 'settings' or 'invite'
-let openPanel       = null;  // 'menu' or 'notesPanel'
+let screen          = 'reading'; // one of SCREENS
+const SCREENS = ['reading', 'edit', 'settings', 'invite', 'summary', 'library'];
+const PANELS  = ['menu', 'notesPanel', 'peoplePanel', 'askPanel', 'exportPanel', 'freshPanel', 'viewPanel'];
+let openPanel       = null;  // one of PANELS
 
 let published       = null;  // the room's content, as last loaded
 let currentText     = '';    // the reading, with its line breaks
@@ -637,6 +806,12 @@ let wordEls         = [];    // the <span> for each word
 let wordBoxes       = null;  // where each word is, until the layout changes
 let currentTags     = [];
 let allAnnotations  = {};
+let replies         = new Map(); // answers to each note, by noteId()
+let people          = null;  // who has joined the room, or null if that isn't known (teacher)
+let myConnection    = null;  // this page, in the list of who is here (student)
+let spotlight       = null;  // the passage the teacher is showing on every screen
+let spotWaiting     = false; // it hasn't been opened here yet
+let notesLoaded     = false;
 let shownNotes      = [];    // notes listed on the page right now
 
 // Private notes: students get only their own until the teacher shares the rest.
@@ -659,6 +834,8 @@ let cameFrom        = null; // the note in the list that led to the open passage
 // writing notes
 let selectedAnnTags = new Set();
 let allHere         = false; // every note on the passage is listed, not only the first few
+let replyingTo      = null;  // noteId() of the note being answered
+let replyDrafts     = {};    // answers not sent yet, by noteId()
 let drafts          = {};    // notes not saved yet, by passage: { text, tags, note }
 
 // connection state
@@ -792,7 +969,7 @@ function hideNotice() { clearTimeout(noticeTimer); $('notice').hidden = true; re
 // How to add a note, until this student has added one
 function renderHint() {
   const show = ROOM_ID && !IS_TEACHER && screen === 'reading' && words.length && notesHidden !== null
-    && !activeSelection && !openPanel && $('notice').hidden && !allNotes().some(isMyNote);
+    && !activeSelection && !openPanel && !speech && $('notice').hidden && !allNotes().some(isMyNote);
   $('hint').hidden = !show;
   $('hintText').textContent = `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} a word, or drag across several, to add a note.`;
 }
@@ -817,24 +994,42 @@ function chooseLook(name) {
 const SIZE_NAMES = ['Small', 'Medium', 'Large', 'Largest'];
 let textSize = Math.min(3, Math.max(0, parseInt(localStorage.getItem('closereader_size') ?? '1', 10) || 0));
 
+// Spacing and letters, like the text size, only change this screen
+const SPACING_NAMES = ['Normal', 'Wide'];
+const LETTER_NAMES  = ['Standard', 'Easy to read'];
+let wideSpacing = localStorage.getItem('closereader_spacing') === 'wide';
+let easyLetters = localStorage.getItem('closereader_letters') === 'easy';
+
 function applySize() {
   const sizes = !isWide() ? ['18px', '20.5px', '24px', '29px']
     : IS_TEACHER          ? ['2.5vw', '2.95vw', '3.35vw', '3.8vw']
     :                       ['20px', '23px', '27px', '32px'];
   $('phrases').style.setProperty('--size', sizes[textSize]);
-  $('sizeChoices').innerHTML = SIZE_NAMES.map((name, i) =>
-    `<button type="button" aria-pressed="${i === textSize}" onclick="setSize(${i}, this)">${name}</button>`).join('');
+  $('room').dataset.spacing = wideSpacing ? 'wide' : '';
+  $('room').dataset.letters = easyLetters ? 'easy' : '';
+  drawChoices('size', SIZE_NAMES, textSize, 'setSize');
+  drawChoices('spacing', SPACING_NAMES, wideSpacing ? 1 : 0, 'setSpacing');
+  drawChoices('letter', LETTER_NAMES, easyLetters ? 1 : 0, 'setLetters');
   layoutChanged();
 }
 
-function setSize(i, btn) {
+function drawChoices(kind, names, current, action) {
+  document.querySelectorAll(`.${kind}-choices`).forEach(box => {
+    const hadFocus = box.contains(document.activeElement);
+    box.innerHTML = names.map((name, i) =>
+      `<button type="button" aria-pressed="${i === current}" onclick="${action}(${i})">${name}</button>`).join('');
+    if (hadFocus) box.children[current].focus();
+  });
+}
+
+function setSize(i) {
   textSize = Math.min(3, Math.max(0, i));
   localStorage.setItem('closereader_size', textSize);
   applySize();
-  if (btn) $('sizeChoices').children[textSize].focus();
-  else announce(`Text size: ${SIZE_NAMES[textSize].toLowerCase()}`);
 }
-function changeSize(by) { setSize(textSize + by); }
+function changeSize(by) { setSize(textSize + by); announce(`Text size: ${SIZE_NAMES[textSize].toLowerCase()}`); }
+function setSpacing(i) { wideSpacing = i === 1; localStorage.setItem('closereader_spacing', wideSpacing ? 'wide' : ''); applySize(); }
+function setLetters(i) { easyLetters = i === 1; localStorage.setItem('closereader_letters', easyLetters ? 'easy' : ''); applySize(); }
 
 // ── Screens and panels ────────────────────────────────────────────────────────
 function showScreen(name, focus = true) {
@@ -842,9 +1037,13 @@ function showScreen(name, focus = true) {
   if (name !== 'reading' && activeSelection) clearSelection();
   togglePanel(null, false);
   screen = name;
-  ['reading', 'edit', 'settings', 'invite'].forEach(id => { $(id).hidden = id !== name; });
+  if (name !== 'reading') stopSpeech();
+  SCREENS.forEach(id => { $(id).hidden = id !== name; });
   $('bar').hidden = name !== 'reading';
+  $('questionBar').hidden = name !== 'reading' || !question();
   if (name === 'edit') renderEditor();
+  if (name === 'summary') renderSummary();
+  if (name === 'library') loadLibrary();
   renderHint();
   layoutChanged();
   if (!focus) return;
@@ -857,18 +1056,26 @@ function togglePanel(id, focus = true) {
   if (id && activeSelection) clearSelection();
   openPanel = id === was ? null : id;
   $('room').style.setProperty('--below-bar', `${$('bar').offsetHeight + 6}px`);
-  ['menu', 'notesPanel'].forEach(p => { $(p).hidden = p !== openPanel; });
+  PANELS.forEach(p => { $(p).hidden = p !== openPanel; });
   $('menuBtn').textContent = openPanel === 'menu' ? 'Close' : 'Menu';
   $('menuBtn').setAttribute('aria-expanded', openPanel === 'menu');
   $('notesBtn').setAttribute('aria-expanded', openPanel === 'notesPanel');
+  $('viewBtn').setAttribute('aria-expanded', openPanel === 'viewPanel');
+  document.querySelectorAll('.needs-reading').forEach(el => { el.hidden = !published; });
+  peopleShown = false;
   if (openPanel === 'notesPanel') {
     // a student's button says "My notes", so it opens on those
     if (!IS_TEACHER && was !== 'notesPanel') $('filterPerson').dataset.want = personKey({ studentName: MY_NAME });
     renderNotes();
     if (focus) $('notesHeading').focus();
   } else {
-    if (focus && was) $(IS_TEACHER ? 'menuBtn' : 'notesBtn').focus();
-    if (!openPanel) $('allNotesList').innerHTML = '';
+    $('allNotesList').innerHTML = '';
+    if (openPanel === 'peoplePanel') renderPeople();
+    if (openPanel === 'askPanel') { $('askText').value = question(); $('askRemove').hidden = !question(); }
+    if (openPanel === 'freshPanel') renderFresh();
+    const heading = openPanel && $(openPanel).querySelector('h2');
+    if (focus && heading) (openPanel === 'askPanel' ? $('askText') : heading).focus();
+    else if (focus && was) $(IS_TEACHER ? 'menuBtn' : was === 'viewPanel' ? 'viewBtn' : 'notesBtn').focus();
   }
   renderHint();
 }
@@ -1312,6 +1519,7 @@ function enterRoom({ code, name, teacher, uid }) {
   localStorage.setItem('closereader_name', name);
   sessionStorage.setItem('closereader_session', JSON.stringify({ code, name, teacher }));
   drafts = JSON.parse(sessionStorage.getItem('closereader_drafts') || '{}');
+  replyDrafts = JSON.parse(sessionStorage.getItem('closereader_replies') || '{}');
 
   $('landing').hidden = true;
   $('room').hidden = false;
@@ -1339,7 +1547,9 @@ function subscribeRoom() {
   db.ref('.info/connected').on('value', snap => {
     connected = snap.val() === true;
     renderSyncStatus();
+    if (connected && !IS_TEACHER) checkIn();
   });
+  if (IS_TEACHER) subscribePeople();
 
   // content
   let first = true;
@@ -1352,17 +1562,22 @@ function subscribeRoom() {
     if (!data || !data.rawText) {
       setTitle(IS_TEACHER ? 'No reading yet' : 'Waiting for your teacher', '');
       renderReading();
+      renderQuestion();
       if (IS_TEACHER && wasFirst) showScreen('edit');
       return;
     }
     const sameText = published && data.rawText === currentText;
     const oldWords = words;
+    const oldQuestion = question();
     published   = data;
     currentText = data.rawText;
     currentTags = data.tags || [];
     setTitle(data.title || 'Untitled', data.source || '');
     applyLook(data.look);
+    renderQuestion();
+    if (!wasFirst && question() && question() !== oldQuestion && !IS_TEACHER) notice(`New question: ${question()}`);
     if (!sameText) {
+      stopSpeech();
       words = splitWords(currentText);
       const map = mapWords(oldWords, words);
       const wasReading = $('phrases').contains(document.activeElement);
@@ -1372,6 +1587,7 @@ function subscribeRoom() {
     }
     if (activeSelection) renderTagButtons();
     if (IS_TEACHER && screen === 'edit') renderEditor();
+    spotlightChanged(data.spotlight || null, wasFirst);
     notesChanged();
   }, () => { readFailed = true; renderSyncStatus(); });
 
@@ -1406,6 +1622,7 @@ function subscribeNotes() {
   stopNotes();
   readFailed = false; // hiding notes ends the previous listener with an error
   renderSyncStatus();
+  notesLoaded = onlyMyNotes();
   if (onlyMyNotes()) {
     allAnnotations = {};
     notesChanged();
@@ -1416,6 +1633,7 @@ function subscribeNotes() {
   noteListeners.push(ref);
   ref.on('value', snap => {
     allAnnotations = snap.val() || {};
+    notesLoaded = true;
     if (!IS_TEACHER) saveMyNoteKeys(Object.keys(allAnnotations).filter(key => allAnnotations[key][MY_ID]));
     notesChanged();
   }, () => { readFailed = true; renderSyncStatus(); });
@@ -1446,8 +1664,19 @@ function notesChanged() {
   Object.keys(allAnnotations).sort().forEach(key => Object.values(allAnnotations[key] || {}).forEach(a => {
     if (a && !studentNumbers.has(personKey(a))) studentNumbers.set(personKey(a), studentNumbers.size + 1);
   }));
+  replies = new Map();
+  Object.entries(allAnnotations).forEach(([key, byStudent]) => Object.entries(byStudent || {}).forEach(([sid, a]) => {
+    if (!a || !a.replyTo) return;
+    if (!replies.has(a.replyTo)) replies.set(a.replyTo, []);
+    replies.get(a.replyTo).push({ ...a, key, sid });
+  }));
+  replies.forEach(list => list.sort((x, y) => x.updatedAt - y.updatedAt));
   drawMarks();
   renderNotes();
+  renderPeople();
+  if (screen === 'summary') renderSummary();
+  if (openPanel === 'freshPanel') renderFresh();
+  showSpotlight();
   renderHint();
 }
 
@@ -1459,7 +1688,7 @@ function allNotes() {
   const notes = [];
   Object.entries(allAnnotations).forEach(([key, byStudent]) => {
     Object.entries(byStudent || {}).forEach(([sid, a]) => {
-      if (!a || !a.text || !a.tags) return;
+      if (!a || !a.text || !a.tags || a.replyTo) return;
       const placed = words.slice(a.startWidx, a.endWidx + 1).join(' ') === a.text;
       notes.push({ ...a, key, sid, placed });
     });
@@ -1469,6 +1698,11 @@ function allNotes() {
 
 // Notes saved without an identity have no uid, and only the teacher can change those
 function isMyNote(n) { return n.sid === MY_ID && !!MY_UID && n.uid === MY_UID; }
+
+// Replies and "me too" are kept with the notes, and point at the note they answer
+function noteId(n) { return `${n.key}/${n.sid}`; }
+function writtenReplies(n) { return (replies.get(noteId(n)) || []).filter(r => r.note); }
+function meToos(n)         { return (replies.get(noteId(n)) || []).filter(r => !r.note); }
 
 // Someone on two devices is one person to the teacher, so people go by name
 function personKey(n) { return (n.studentName || 'Anonymous').trim().toLowerCase(); }
@@ -1536,7 +1770,7 @@ function renderReading() {
   layoutChanged();
 }
 
-function layoutChanged() { wordBoxes = null; drawMarks(); drawPicking(); }
+function layoutChanged() { wordBoxes = null; drawMarks(); drawPicking(); drawSaying(); }
 
 // Where words start to end are: one box for each line, from the top left of the text
 function lineBoxes(start, end) {
@@ -1600,6 +1834,7 @@ function drawMarks() {
       && inside(w + 1) === inside(w)) w++;
     html += boxHtml(start, w, `${m.width} ${inside(start) ? 'inside' : ''}`, tagStyle(m.tag));
   }
+  if (spotlight) html += boxHtml(spotlight.start, spotlight.end, 'spot', '');
   $('marks').innerHTML = html;
   wordEls.forEach((el, w) => {
     if (marks[w]) el.setAttribute('aria-describedby', 'hasNotes');
@@ -1666,9 +1901,10 @@ function openWord(widx, viaKeyboard) {
 function setActiveRange(start, end) {
   activeSelection = { start, end, text: words.slice(start, end + 1).join(' ') };
   $('sheetQuote').textContent = activeSelection.text;
+  renderSpotButton();
 }
 
-function selectRange(start, end, viaKeyboard = false) {
+function selectRange(start, end, viaKeyboard = false, notesFirst = false) {
   const left = leaveForm();
   cameFrom = null;
   togglePanel(null, false);
@@ -1678,7 +1914,8 @@ function selectRange(start, end, viaKeyboard = false) {
   loadForm();
 
   // straight to the form if there is nothing else to see here
-  const others = marksHidden() ? [] : notesOn(start, end).filter(n => !(isMyNote(n) && n.startWidx === start && n.endWidx === end));
+  const others = marksHidden() ? [] : notesOn(start, end).filter(n =>
+    notesFirst || replies.has(noteId(n)) || !(isMyNote(n) && n.startWidx === start && n.endWidx === end));
   setSheet(others.length && !draftHere() ? 'notes' : 'write');
   if (viaKeyboard) (others.length && !draftHere() ? $('sheetCounts') : $('tagButtons').firstElementChild || $('annNote')).focus({ preventScroll: true });
   drawMarks();
@@ -1692,6 +1929,8 @@ function setSheet(mode) {
   $('sheet').dataset.mode = mode;
   $('notesPart').hidden = mode !== 'notes';
   $('noteForm').hidden  = mode !== 'write';
+  $('replyForm').hidden = mode !== 'reply';
+  if (mode !== 'reply') replyingTo = null;
   $('sheetCounts').hidden = mode !== 'notes';
   renderTagButtons();
   renderNotes();
@@ -1861,7 +2100,9 @@ async function saveAnnotation() {
 async function removeNote(n) {
   const mine = isMyNote(n);
   if (!confirm(mine ? 'Delete your note?' : `Delete ${namesHidden ? 'this student’s note' : `the note by ${shownName(n)}`}?`)) return false;
-  const done = trackWrite(db.ref(`rooms/${ROOM_ID}/annotations/${n.key}/${n.sid}`).remove(), 'The note could not be deleted. ');
+  const gone = { [noteId(n)]: null };
+  if (IS_TEACHER) (replies.get(noteId(n)) || []).forEach(r => { gone[noteId(r)] = null; });
+  const done = trackWrite(db.ref(`rooms/${ROOM_ID}/annotations`).update(gone), 'The note could not be deleted. ');
   if (await done) notice('Note deleted');
   return true;
 }
@@ -2021,7 +2262,7 @@ function setupWordKeys() {
     if (anchorWidx !== null) dropKeySelection();
     else if (openPanel) togglePanel(null);
     else if (activeSelection) clearSelection();
-    else if (screen !== 'reading') showScreen('reading');
+    else if (screen !== 'reading') showScreen(screen === 'library' ? 'edit' : 'reading');
   });
 }
 
@@ -2049,10 +2290,15 @@ function renderNotesHere() {
   if (marksHidden()) return;
   const exact = n => n.startWidx === start && n.endWidx === end;
   const notes = notesOn(start, end)
-    .sort((x, y) => exact(y) - exact(x) || !!y.note - !!x.note || y.updatedAt - x.updatedAt);
+    .sort((x, y) => exact(y) - exact(x) || !!y.note - !!x.note || meToos(y).length - meToos(x).length || y.updatedAt - x.updatedAt);
 
   // the last one was deleted while this was open
-  if (!notes.length && $('sheet').dataset.mode === 'notes') { clearSelection(); return; }
+  if (!notes.length && $('sheet').dataset.mode !== 'write') { clearSelection(); return; }
+  if (replyingTo) {
+    const n = allNotes().find(x => noteId(x) === replyingTo);
+    if (!n) { setSheet('notes'); notice('That note has been deleted.'); return; }
+    $('replyingTo').innerHTML = `${namesHidden && !isMyNote(n) ? '' : `<span class="who">${escHtml(shownName(n))}</span>`}<span class="text">${escHtml(n.note || n.tags.map(tagLabel).join(', '))}</span>`;
+  }
 
   const counts = countTags(notes);
   $('sheetCounts').innerHTML = counts.map(([id, n]) =>
@@ -2143,8 +2389,20 @@ function drawNotes(containerId, notes, fallbackId, wrap, withTags) {
       `<span style="color:${tagColors(id)[0]}">${escHtml(tagLabel(id))}</span>`).join('')}</span> `;
     const edit = mine && n.placed ? `<button data-act="edit" data-i="${i}" onclick="editNote(${i}, event.detail === 0)">Edit</button>` : '';
     const del  = mine || IS_TEACHER ? `<button data-act="delete" data-i="${i}" onclick="deleteNote(${i})">Delete</button>` : '';
+    const reply = !notesHidden && n.placed ? `<button data-act="reply" data-i="${i}" onclick="startReply(${i}, event.detail === 0)">Reply</button>` : '';
+    const count = meToos(n).length;
+    const mineToo = meToos(n).some(isMyNote);
+    // only someone the database can recognise can take theirs back
+    const tooBtn = IS_TEACHER || mine || !MY_UID || notesHidden ? (count ? `<span class="count">${count} me too</span>` : '')
+      : `<button data-act="too" data-i="${i}" aria-pressed="${mineToo}" onclick="toggleMeToo(${i})">Me too${count ? `, ${count}` : ''}</button>`;
+    // the teacher's screen is for reading, so what can be done there stays out of the way
+    const acts = `${edit}${IS_TEACHER ? reply : ''}${del}`;
+    const talk = `${tooBtn}${IS_TEACHER ? '' : reply}`;
+    const answers = writtenReplies(n).map((r, j) => `<li>${namesHidden && !isMyNote(r) ? '<b>Reply:</b>' : `<b>${escHtml(shownName(r))}${isMyNote(r) ? ' (you)' : ''}:</b>`} ${escHtml(r.note)}${
+      isMyNote(r) || IS_TEACHER ? ` <span class="acts"><button data-act="reply${j}" data-i="${i}" onclick="deleteReply(${i}, ${j})" aria-label="Delete reply">Delete</button></span>` : ''}</li>`).join('');
     return wrap(`${name}${tags}${n.note ? `<span class="text">${escHtml(n.note)}</span>` : ''}${
-      edit || del ? ` <span class="acts">${edit}${del}</span>` : ''}`, n, i);
+      acts ? ` <span class="acts">${acts}</span>` : ''}${talk ? `<div class="talk">${talk}</div>` : ''}${
+      answers ? `<ul class="replies" aria-label="Replies">${answers}</ul>` : ''}`, n, i);
   }).join('');
 
   if (!focusedNote) return;
@@ -2162,6 +2420,416 @@ function showNote(i, viaKeyboard) {
 function editNote(i, viaKeyboard) {
   showNote(i, viaKeyboard);
   openForm(viaKeyboard);
+}
+
+// ── Replies and "me too" ──────────────────────────────────────────────────────
+// Each is saved like a note of its own, so the same database rules protect it.
+function answer(n, kind, note) {
+  return {
+    text: n.text, startWidx: n.startWidx, endWidx: n.endWidx, tags: [kind], note, replyTo: noteId(n),
+    studentName: MY_NAME, uid: MY_UID, updatedAt: Date.now()
+  };
+}
+
+function toggleMeToo(i) {
+  const n = shownNotes[i];
+  const mine = meToos(n).filter(isMyNote);
+  const notes = db.ref(`rooms/${ROOM_ID}/annotations`);
+  trackWrite(mine.length ? notes.update(Object.fromEntries(mine.map(r => [noteId(r), null])))
+    : notes.child(`${db.ref().push().key}/${MY_ID}`).set(answer(n, 'metoo', '')), 'That could not be saved. ');
+}
+
+function startReply(i, viaKeyboard) {
+  const n = shownNotes[i];
+  if (!activeSelection) showNote(i, viaKeyboard);
+  replyingTo = noteId(n);
+  $('replyText').value = replyDrafts[replyingTo] || '';
+  setSheet('reply');
+  keepInView(activeSelection.start, activeSelection.end);
+  $('replyText').focus({ preventScroll: true });
+}
+
+function replyChanged() {
+  if ($('replyText').value.trim()) replyDrafts[replyingTo] = $('replyText').value;
+  else delete replyDrafts[replyingTo];
+  storeReplies();
+}
+function storeReplies() { sessionStorage.setItem('closereader_replies', JSON.stringify(replyDrafts)); }
+
+async function sendReply() {
+  const note = $('replyText').value.trim();
+  if (!note) { $('replyText').focus(); return; }
+  const to = replyingTo;
+  const n = allNotes().find(x => noteId(x) === to);
+  if (!n) return;
+  const room = ROOM_ID;
+  delete replyDrafts[to];
+  storeReplies();
+  const done = trackWrite(db.ref(`rooms/${ROOM_ID}/annotations/${db.ref().push().key}/${MY_ID}`).set(answer(n, 'reply', note)), 'Your reply could not be sent. ');
+  setSheet('notes');
+  $('sheetCounts').focus({ preventScroll: true });
+  if (await done) { if (room === ROOM_ID) notice('Reply sent'); }
+  else if (room === ROOM_ID) { replyDrafts[to] = note; storeReplies(); }
+}
+
+function deleteReply(i, j) {
+  const r = writtenReplies(shownNotes[i])[j];
+  if (!confirm(isMyNote(r) ? 'Delete your reply?' : 'Delete this reply?')) return;
+  trackWrite(db.ref(`rooms/${ROOM_ID}/annotations/${noteId(r)}`).remove(), 'The reply could not be deleted. ');
+}
+
+// ── Spotlight: one passage, open on every screen ──────────────────────────────
+function isSpotlit(range) { return !!spotlight && !!range && spotlight.start === range.start && spotlight.end === range.end; }
+
+function renderSpotButton() {
+  $('spotBtn').textContent = isSpotlit(activeSelection) ? 'Stop showing' : 'Show on every screen';
+  $('spotChip').hidden = !spotlight;
+  $('sheetFrom').hidden = IS_TEACHER || !isSpotlit(activeSelection);
+}
+
+function toggleSpotlight() {
+  if (isSpotlit(activeSelection)) { stopSpotlight(); return; }
+  const { start, end, text } = activeSelection;
+  trackWrite(db.ref(`rooms/${ROOM_ID}/content/spotlight`).set({ start, end, text }), 'The passage could not be shown. ')
+    .then(ok => { if (ok) announce('Showing on every student’s screen.'); });
+}
+function stopSpotlight() {
+  trackWrite(db.ref(`rooms/${ROOM_ID}/content/spotlight`).remove(), 'This could not be changed. ');
+}
+
+function spotlightChanged(to, onEntering) {
+  const now = to && words.slice(to.start, to.end + 1).join(' ') === to.text ? { start: to.start, end: to.end, text: to.text } : null;
+  const same = JSON.stringify(now) === JSON.stringify(spotlight);
+  spotlight = now;
+  renderSpotButton();
+  if (same) return;
+  // the screen it was sent from has it open already; a teacher's other screen follows
+  spotWaiting = !!now && !isSpotlit(activeSelection) && !(IS_TEACHER && onEntering);
+}
+
+// Open it once the notes on it have loaded, but never over something being written
+function showSpotlight() {
+  if (!spotWaiting || !notesLoaded || screen !== 'reading') return;
+  spotWaiting = false;
+  const go = () => { if (spotlight) selectRange(spotlight.start, spotlight.end, false, true); };
+  const writing = activeSelection && (draftHere() || replyingTo || $('sheet').contains(document.activeElement) && document.activeElement.matches('textarea'));
+  if (writing) notice(`Your teacher is showing “${shorten(spotlight.text)}”.`, { action: 'Go to it', run: go });
+  else { go(); announce('Your teacher is showing a passage.'); }
+}
+
+// ── A question above the reading ──────────────────────────────────────────────
+function question() { return published && published.question || ''; }
+
+function renderQuestion() {
+  $('questionBar').textContent = $('questionTop').textContent = question();
+  $('questionTop').hidden = !question();
+  $('questionBar').hidden = !question() || screen !== 'reading';
+  $('askBtn').textContent = question() ? 'Change the question' : 'Ask a question';
+}
+
+async function saveQuestion(text) {
+  if (!text && !question()) { $('askText').focus(); return; }
+  const done = trackWrite(db.ref(`rooms/${ROOM_ID}/content/question`).set(text || null), 'The question could not be saved. ');
+  if (await done && openPanel === 'askPanel') togglePanel(null);
+}
+
+// ── Who is here ───────────────────────────────────────────────────────────────
+// Each page a student has open is a connection. The database takes it off the list
+// when the page closes or loses its network, so nobody has to say they've left.
+function checkIn() {
+  if (!MY_UID) return;
+  const me = db.ref(`rooms/${ROOM_ID}/people/${MY_UID}_${MY_ID}`);
+  myConnection = me.child('on').push();
+  myConnection.onDisconnect().remove().catch(() => {});
+  me.update({ name: MY_NAME, uid: MY_UID, [`on/${myConnection.key}`]: true })
+    .catch(() => {}); // database rules from before this list
+}
+function checkOut() {
+  if (!myConnection) return;
+  myConnection.onDisconnect().cancel().catch(() => {});
+  myConnection.remove().catch(() => {});
+  myConnection = null;
+}
+
+function subscribePeople() {
+  db.ref(`rooms/${ROOM_ID}/people`).on('value',
+    snap => { people = snap.val() || {}; renderPeople(); },
+    () => { people = null; renderPeople(); });
+}
+
+// Everyone who has joined or written something: { name, here, notes }, by personKey()
+function everyone() {
+  const all = new Map();
+  const add = (name, more) => {
+    const key = personKey({ studentName: name });
+    all.set(key, { name, here: false, notes: 0, ...all.get(key), ...more });
+  };
+  Object.values(people || {}).forEach(p => {
+    if (p && p.name) add(p.name, p.on ? { here: true } : {});
+  });
+  allNotes().filter(n => !isMyNote(n)).forEach(n => {
+    const p = all.get(personKey(n));
+    add(p ? p.name : n.studentName || 'Anonymous', { notes: (p ? p.notes : 0) + 1 });
+  });
+  return [...all.values()].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
+}
+
+let peopleShown = false; // names, in this panel only, when they're off for the screen
+function renderPeople() {
+  if (!IS_TEACHER) return;
+  const all     = everyone();
+  const here    = all.filter(p => p.here);
+  const wrote   = all.filter(p => p.notes);
+  const waiting = here.filter(p => !p.notes);
+  const away    = all.filter(p => !p.here);
+  $('peopleBtn').textContent = people ? `${plural(here.length, 'student')} here`
+    : wrote.length ? `${plural(wrote.length, 'student')} with notes` : 'Students';
+  $('inviteHere').textContent = `${plural(here.length, 'student')} here`;
+  $('inviteHere').hidden = !here.length;
+  if (openPanel !== 'peoplePanel') return;
+
+  $('peopleHeading').textContent = $('peopleBtn').textContent;
+  const names = !namesHidden || peopleShown;
+  const list = (title, rows) => rows.length ? `<h3>${title}, ${rows.length}</h3>${names ? `<ul class="people">${rows.map(p =>
+    `<li><span>${escHtml(p.name)}</span><span>${p.notes ? plural(p.notes, 'note') : ''}</span></li>`).join('')}</ul>` : ''}` : '';
+  $('peopleBody').innerHTML = (people ? '' : '<p class="muted">To see who has joined, this site needs its new database rules. Whoever runs it can find them in the README.</p>')
+    + (people && !all.length ? '<p class="muted">Nobody has joined yet. Students show up here as they do.</p>' : '')
+    + (people ? list('Nothing written yet', waiting) + list('Has written something', here.filter(p => p.notes)) + list('Not here now', away)
+      : list('Has written something', wrote))
+    + (all.length && !names ? '<div class="stack"><button class="btn soft" onclick="peopleShown = true; renderPeople(); $(\'peopleHeading\').focus()">Show names in this list</button></div>' : '');
+}
+
+// ── Start fresh ───────────────────────────────────────────────────────────────
+function renderFresh() {
+  const notes = allNotes();
+  const who = countPeople(notes);
+  $('freshAbout').textContent = notes.length
+    ? `This deletes ${notes.length === 1 ? 'the one note' : `all ${notes.length} notes from ${plural(who, 'person').replace('persons', 'people')}`}, and the replies, from every screen. The reading, its tags and your question stay. It can’t be undone.`
+    : 'There are no notes to clear. This room is ready for the next class.';
+  $('freshBtn').textContent = notes.length ? `Delete ${plural(notes.length, 'note')}` : '';
+  $('freshBtn').hidden = $('freshExport').hidden = !notes.length;
+}
+
+async function clearNotes() {
+  const updates = { 'content/spotlight': null };
+  Object.entries(allAnnotations).forEach(([key, byStudent]) =>
+    Object.keys(byStudent || {}).forEach(sid => { updates[`annotations/${key}/${sid}`] = null; }));
+  const gone = Object.entries(people || {}).filter(([, p]) => !p.on).map(([id]) => [id, null]);
+  $('freshBtn').disabled = true;
+  const ok = await trackWrite(db.ref(`rooms/${ROOM_ID}`).update(updates), 'The notes could not be deleted. ');
+  $('freshBtn').disabled = false;
+  if (!ok || !ROOM_ID) return;
+  if (gone.length) db.ref(`rooms/${ROOM_ID}/people`).update(Object.fromEntries(gone)).catch(() => {});
+  studentNumbers = new Map();
+  if (openPanel === 'freshPanel') togglePanel(null);
+  notice('All notes deleted');
+}
+
+// ── Summary ───────────────────────────────────────────────────────────────────
+function renderSummary() {
+  const notes  = allNotes().filter(n => n.placed);
+  const groups = passages().map(g => ({ ...g, people: countPeople(g.notes) }));
+  const open   = g => `onclick="showScreen('reading', false); selectRange(${g.start}, ${g.end}, event.detail === 0)"`;
+  const quote  = g => escHtml(words.slice(g.start, g.end + 1).join(' '));
+
+  $('summaryAbout').textContent = !notes.length ? 'No notes yet. This fills in as students write.'
+    : `${plural(notes.length, 'note')} from ${countPeople(notes)} ${countPeople(notes) === 1 ? 'person' : 'people'}, on ${plural(groups.length, 'passage')}.${notesHidden ? ' Students can’t see each other’s notes yet.' : ''}`;
+  if (!notes.length) { $('summaryBody').innerHTML = ''; return; }
+
+  const top = groups.sort((x, y) => y.people - x.people || x.start - y.start).slice(0, 5).map(g => {
+    const tags = countTags(g.notes);
+    return `<li><button class="top-passage" style="${tagStyle(tags[0] ? tags[0][0] : '')}" ${open(g)}>
+      <b>${g.people}</b><span class="words">${quote(g)}</span>
+      <span class="which">${tags.map(([id, n]) => `${n} ${escHtml(tagLabel(id))}`).join(', ')}</span></button></li>`;
+  }).join('');
+
+  const totals = currentTags.map(t => [t, notes.filter(n => n.tags.includes(t.id)).length]).sort((x, y) => y[1] - x[1]);
+  const most = Math.max(1, ...totals.map(([, n]) => n));
+  const bars = totals.map(([t, n]) => `<li><button class="tag-bar" style="${tagStyle(t.id)}" data-tag="${escHtml(t.id)}" onclick="showTag(this.dataset.tag)"
+    ${n ? '' : 'disabled'}><span>${escHtml(t.label)}</span><b>${n}</b>${n ? `<i style="width:${(100 * n / most).toFixed(1)}%"></i>` : ''}</button></li>`).join('');
+
+  // people on both sides of the same words, the most evenly split first
+  const splits = groups.map(g => {
+    const count = Object.fromEntries(countTags(g.notes));
+    return { ...g, agree: count.agree || 0, disagree: count.disagree || 0 };
+  }).filter(g => g.agree && g.disagree)
+    .sort((x, y) => Math.min(y.agree, y.disagree) - Math.min(x.agree, x.disagree)).slice(0, 3)
+    .map(g => `<li><button class="top-passage" style="display:block" ${open(g)}><span class="words">${quote(g)}</span>
+      <span class="split" aria-hidden="true"><i style="${tagStyle('agree')};flex:${g.agree}"></i><i style="${tagStyle('disagree')};flex:${g.disagree}"></i></span>
+      <span class="split-names"><span>${g.agree} Agree</span><span>${g.disagree} Disagree</span></span></button></li>`).join('');
+  const canSplit = ['agree', 'disagree'].every(id => currentTags.some(t => t.id === id));
+
+  const popular = notes.filter(n => n.note && meToos(n).length).sort((x, y) => meToos(y).length - meToos(x).length).slice(0, 3)
+    .map(n => `<li><button class="top-passage" ${open({ start: n.startWidx, end: n.endWidx })}><b style="color:inherit">${meToos(n).length}</b>
+      <span>${escHtml(n.note)}</span>${namesHidden ? '' : `<span class="which">${escHtml(shownName(n))}</span>`}</button></li>`).join('');
+
+  $('summaryBody').innerHTML = `<div><section><h3>Most marked passages</h3><ol>${top}</ol></section>
+      ${popular ? `<section><h3>Notes with the most “me too”</h3><ol>${popular}</ol></section>` : ''}</div>
+    <div><section><h3>Tags used</h3><ul>${bars}</ul></section>
+      ${canSplit ? `<section><h3>Where the class disagrees</h3>${splits ? `<ul>${splits}</ul>`
+        : '<p class="muted">Nobody has marked the same words both Agree and Disagree yet.</p>'}</section>` : ''}</div>`;
+}
+
+function showTag(id) {
+  showScreen('reading', false);
+  togglePanel('notesPanel');
+  $('filterTag').value = id;
+  filterNotes();
+}
+
+// ── Reading aloud ─────────────────────────────────────────────────────────────
+// With the voice that comes with the browser, a sentence at a time: browsers cut
+// off longer pieces. Pausing stops and remembers the word, because on phones the
+// browser's own pause can't be resumed.
+const canSpeak = 'speechSynthesis' in window;
+let speech = null; // { parts: [[first word, last word]], at, word, paused, slow, current }
+let slowVoice = false;
+
+function sentences(from, to) {
+  const parts = [];
+  for (let a = from, w = from; w <= to; w++) {
+    if (w === to || w - a >= 40 || /[.!?…]["'”’)\]]*$/.test(words[w])) { parts.push([a, w]); a = w + 1; }
+  }
+  return parts;
+}
+
+// From the first sentence that can be seen
+function readFromHere() {
+  togglePanel(null, false);
+  if (!canSpeak) { notice('This browser can’t read aloud. Try Chrome, Edge or Safari.', { problem: true }); return; }
+  if (!words.length) return;
+  lineBoxes(0, 0); // makes sure the boxes are there
+  const top = $('reading').getBoundingClientRect().top - $('phrases').getBoundingClientRect().top;
+  const seen = $('reading').scrollTop < 60 ? 0 : Math.max(0, wordBoxes.findIndex(b => b.top >= top - b.height / 3));
+  const start = sentences(0, words.length - 1).find(([a, b]) => a >= seen || (a <= seen && seen <= b && wordBoxes[a].top >= top - 2)) || [seen];
+  startSpeech(start[0], words.length - 1);
+}
+
+function startSpeech(from, to) {
+  stopSpeech();
+  speech = { parts: sentences(from, to), at: 0, word: null, paused: false };
+  speakPart();
+}
+
+function speakPart() {
+  const mine = speech;
+  if (!mine || mine.at >= mine.parts.length) { stopSpeech(); return; }
+  const [a, b] = mine.parts[mine.at];
+  const text = words.slice(a, b + 1).join(' ');
+  const u = mine.current = new SpeechSynthesisUtterance(text);
+  const live = () => speech === mine && mine.current === u && !mine.paused;
+  u.rate = slowVoice ? 0.7 : 1;
+  u.onstart = () => clearTimeout(mine.silence);
+  u.onboundary = e => {
+    if (!live() || (e.name && e.name !== 'word')) return;
+    mine.word = Math.min(b, a + (text.slice(0, e.charIndex).match(/ /g) || []).length);
+    drawSaying();
+  };
+  u.onend = () => { if (live()) { mine.at++; mine.word = null; speakPart(); } };
+  const failed = () => { if (live()) { stopSpeech(); notice('This device has no voice to read with.', { problem: true }); } };
+  u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') failed(); };
+  clearTimeout(mine.silence);
+  mine.silence = setTimeout(failed, 5000); // some browsers without a voice say nothing at all
+  speechSynthesis.speak(u);
+  drawSaying();
+  keepInView(a, b);
+}
+
+function pauseSpeech() {
+  if (!speech) return;
+  speech.paused = !speech.paused;
+  if (speech.paused) { clearTimeout(speech.silence); speechSynthesis.cancel(); drawSaying(); }
+  else speakAgain();
+}
+function slowSpeech() {
+  slowVoice = !slowVoice;
+  if (speech && !speech.paused) { speech.current = null; speechSynthesis.cancel(); speakAgain(); }
+  else drawSaying();
+}
+function speakAgain() { // from the word it had got to
+  const part = speech.parts[speech.at];
+  if (speech.word !== null) part[0] = speech.word;
+  speakPart();
+}
+
+function stopSpeech() {
+  if (!speech) return;
+  clearTimeout(speech.silence);
+  speech = null;
+  speechSynthesis.cancel();
+  drawSaying();
+}
+
+function drawSaying() {
+  if ($('speaker').hidden !== !speech) { $('speaker').hidden = !speech; renderHint(); }
+  $('speakPause').textContent = speech && speech.paused ? 'Carry on' : 'Pause';
+  $('speakSlow').setAttribute('aria-pressed', slowVoice);
+  $('saying').innerHTML = !speech || !wordEls.length || screen !== 'reading' ? ''
+    : boxHtml(...speech.parts[speech.at], 'saying', '') + (speech.word === null ? '' : boxHtml(speech.word, speech.word, 'saying now', ''));
+}
+
+// ── Saved readings (teacher) ──────────────────────────────────────────────────
+// They belong to the teacher's account, so they can be used in any room.
+let library = {};
+function libraryRef() { return db.ref(`teachers/${MY_UID}/readings`); }
+function libraryProblem(e) {
+  return e.code === 'PERMISSION_DENIED' || /permission/i.test(e.message)
+    ? 'Saved readings aren’t switched on for this site yet. Whoever runs it needs to add the new database rules from the README.'
+    : 'Saved readings could not be reached. Check the internet and try again.';
+}
+
+async function saveToLibrary() {
+  const rawText = readingFromPanel();
+  if (!splitWords(rawText).length) { notice('Paste some text first.'); $('epText').focus(); return; }
+  const title = $('epTitle').value.trim() || 'Untitled Reading';
+  try {
+    const saved = (await withTimeout(libraryRef().once('value'))).val() || {};
+    const same = Object.keys(saved).find(id => saved[id].title.toLowerCase() === title.toLowerCase());
+    if (same && !confirm(`You already have a saved reading called “${title}”. Replace it?`)) return;
+    await withTimeout(libraryRef().child(same || libraryRef().push().key).set({
+      title, source: $('epSource').value.trim(), rawText,
+      tags: epAllTags().filter(t => epSelectedTags.has(t.id)), savedAt: Date.now()
+    }));
+    notice(`Saved “${shorten(title)}”`);
+  } catch (e) { notice(libraryProblem(e), { problem: true }); }
+}
+
+async function loadLibrary() {
+  $('libraryList').innerHTML = '';
+  $('libraryNote').textContent = 'Loading…';
+  try {
+    library = (await withTimeout(libraryRef().once('value'))).val() || {};
+  } catch (e) { $('libraryNote').textContent = libraryProblem(e); return; }
+  renderLibrary();
+}
+
+function renderLibrary() {
+  const list = Object.entries(library).sort(([, x], [, y]) => x.title.localeCompare(y.title));
+  $('libraryNote').textContent = list.length ? '' : 'Nothing saved yet. Open a reading and choose “Save this reading”.';
+  $('libraryList').innerHTML = list.map(([id, r]) => `<li><div><strong>${escHtml(r.title)}</strong>
+    <span class="muted">${[r.source, plural(splitWords(r.rawText).length, 'word')].filter(Boolean).map(escHtml).join(', ')}</span></div>
+    <button class="btn soft" data-id="${escHtml(id)}" onclick="useSaved(this.dataset.id)" aria-label="Use ${escHtml(r.title)}">Use this reading</button>
+    <button class="btn" data-id="${escHtml(id)}" onclick="deleteSaved(this.dataset.id)" aria-label="Delete ${escHtml(r.title)}">Delete</button></li>`).join('');
+}
+
+// It opens as a draft, so nothing changes for students until it's published
+function useSaved(id) {
+  const r = library[id];
+  if (readDraft() && !confirm('You have changes that aren’t published. Replace them with this reading?')) return;
+  const tags = r.tags || DEFAULT_TAGS;
+  localStorage.setItem(draftKey(), JSON.stringify({
+    title: r.title, source: r.source || '', text: r.rawText, tags: tags.map(t => t.id),
+    custom: tags.filter(t => !DEFAULT_TAGS.some(d => d.id === t.id))
+  }));
+  showScreen('edit');
+}
+
+async function deleteSaved(id) {
+  if (!confirm(`Delete “${library[id].title}” from your saved readings? Rooms that use it keep it.`)) return;
+  try { await withTimeout(libraryRef().child(id).remove()); } catch (e) { notice(libraryProblem(e), { problem: true }); return; }
+  delete library[id];
+  renderLibrary();
+  $('libraryHeading').focus();
 }
 
 // ── Editing the reading (teacher) ─────────────────────────────────────────────
@@ -2196,6 +2864,8 @@ function renderDraftStatus(kept = true) {
   $('draftStatus').textContent = !kept ? 'This draft is too long to keep. Publish it before you leave.'
     : draft ? 'Draft kept on this computer' : '';
   $('discardBtn').hidden = !draft || !published;
+  $('libraryBtns').hidden = !teacherAccount();
+  $('libraryAbout').textContent = teacherAccount() ? 'Save this text to use it again in any of your rooms.' : 'To save readings, link this room to an account: exit, then open the room again and choose to link it.';
   $('editBtn').textContent = draft ? 'Edit reading (draft)' : 'Edit reading';
 }
 
@@ -2303,7 +2973,7 @@ function checkPublish() {
   const { lost } = moveNotes(newWords);
   $('publishNote').textContent = !lost
     ? `${total === 1 ? 'The note stays on the words it was' : `All ${total} notes stay on the words they were`} written about.`
-    : `${plural(lost, 'note')} ${lost === 1 ? 'is' : 'are'} on words you’ve removed. ${lost === 1 ? 'It' : 'They'} won’t show on the reading, but will stay in your exports.`;
+    : `${plural(lost, 'note')} ${lost === 1 ? 'is' : 'are'} on words you’ve removed. ${lost === 1 ? 'It' : 'They'} won’t show on the reading, but will stay in your exports.${lost === total ? ' For a new class or a new text, export the notes first, then choose Start fresh in the menu.' : ''}`;
 }
 
 async function publishReading() {
@@ -2316,7 +2986,7 @@ async function publishReading() {
   const updates = { ...moveNotes(newWords).updates, content: {
     title:  $('epTitle').value.trim() || 'Untitled Reading',
     source: $('epSource').value.trim(),
-    rawText, look,
+    rawText, look, question: question() || null,
     tags: epAllTags().filter(t => epSelectedTags.has(t.id)),
     publishedAt: Date.now(),
     phrases: [rawText] // only for pages opened before this version, which show nothing without it
@@ -2348,8 +3018,9 @@ function showNames(on, quietly = false) {
   namesHidden = !on;
   localStorage.setItem('closereader_hidenames', on ? '' : '1');
   document.querySelectorAll('.show-names').forEach(el => { el.checked = on; });
-  $('exportPdfBtn').textContent = on ? 'Export PDF' : 'Export PDF without names';
+  $('exportPdfBtn').textContent = on ? 'PDF to print' : 'PDF to print, without names';
   renderNotes();
+  renderPeople();
   if (!quietly) announce(on ? 'Names are shown.' : 'Names are hidden on this screen.');
 }
 
@@ -2370,6 +3041,7 @@ function openInvite() {
   $('inviteQr').innerHTML = !qr ? '' :
     `<svg viewBox="-4 -4 ${qr.length + 8} ${qr.length + 8}" shape-rendering="crispEdges" role="img" aria-label="QR code for the link to this room">
       <path d="${qr.map((row, y) => row.map((on, x) => on ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>`;
+  renderPeople();
   showScreen('invite');
 }
 
@@ -2487,11 +3159,35 @@ async function exportData() {
     db.ref(`rooms/${ROOM_ID}/annotations`).once('value')
   ]);
   const data = { room: ROOM_ID, content: contentSnap.val(), annotations: annSnap.val() };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url  = URL.createObjectURL(blob);
-  const a    = Object.assign(document.createElement('a'), { href: url, download: `closereader-${ROOM_ID}.json` });
-  a.click();
+  download(`closereader-${ROOM_ID}.json`, 'application/json', JSON.stringify(data, null, 2));
+}
+
+function download(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
   URL.revokeObjectURL(url);
+}
+
+// ── Export for a spreadsheet ──────────────────────────────────────────────────
+// A row for each note. Like the data export, it always has names.
+function exportCSV() {
+  const cell = value => {
+    let text = String(value);
+    if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`; // or a spreadsheet would run it as a formula
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  const time = ms => {
+    const d = new Date(ms), two = n => String(n).padStart(2, '0');
+    return ms ? `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}` : '';
+  };
+  const rows = allNotes().map(n => [
+    n.studentName || 'Anonymous', n.text, n.tags.map(tagLabel).join(', '), n.note || '', meToos(n).length,
+    writtenReplies(n).map(r => `${r.studentName || 'Anonymous'}: ${r.note}`).join('\n'),
+    time(n.updatedAt), n.placed ? 'Yes' : 'No'
+  ]);
+  const text = [['Name', 'Passage', 'Tags', 'Note', 'Me too', 'Replies', 'Last changed', 'Still in the reading'], ...rows]
+    .map(row => row.map(cell).join(',')).join('\r\n');
+  download(`closereader-${ROOM_ID}.csv`, 'text/csv', '\ufeff' + text); // the mark at the start tells Excel it's UTF-8
 }
 
 // ── Export PDF ────────────────────────────────────────────────────────────────
@@ -2517,7 +3213,9 @@ function exportPDF() {
         const tags = a.tags.map(id =>
           `<span style="color:${tagColors(id, 'soft')[0]}">${escHtml(tagLabel(id))}</span>`).join(', ');
         const note = a.note ? `<p>${escHtml(a.note)}</p>` : '';
-        return `<div class="note"><strong>${escHtml(shownName(a))}</strong> <span class="tags">${tags}</span>${note}</div>`;
+        const too = meToos(a).length ? ` (${meToos(a).length} me too)` : '';
+        const answers = writtenReplies(a).map(r => `<p class="reply">${escHtml(shownName(r))}: ${escHtml(r.note)}</p>`).join('');
+        return `<div class="note"><strong>${escHtml(shownName(a))}</strong> <span class="tags">${tags}</span>${too}${note}${answers}</div>`;
       }).join('');
       return `<div class="passage"><h3>${escHtml(group[0].text)}</h3>${studentItems}</div>`;
     }).join('');
@@ -2545,6 +3243,7 @@ function exportPDF() {
   .passage{margin-bottom:24px;break-inside:avoid}
   h3{font-size:16px;font-weight:500;margin-bottom:6px}
   .note{margin:0 0 8px 16px}.note p{white-space:pre-wrap}
+  .note .reply{margin-left:16px}
   .tags{font-weight:600}
   @media print{body{padding:24px}}
 </style>
@@ -2552,6 +3251,7 @@ function exportPDF() {
 <h1>${escHtml(title)}</h1>
 <p>${escHtml(source)}</p>
 <p class="meta">Room ${escHtml(ROOM_ID)}, ${escHtml(date)}</p>
+${question() ? `<h2>${escHtml(question())}</h2>` : ''}
 <div class="text">${textHtml}</div>
 <h2>${placed.length ? plural(placed.length, 'note') : 'No notes yet'}</h2>
 ${listHtml(placed)}
@@ -2567,7 +3267,7 @@ ${removed.length ? `<h2>${plural(removed.length, 'note')} on words no longer in 
 
 // ── Leaving ───────────────────────────────────────────────────────────────────
 function exitRoom() {
-  const unsaved = Object.keys(drafts).length;
+  const unsaved = Object.keys(drafts).length + Object.keys(replyDrafts).length;
   if (pendingWrites) {
     if (!confirm('Your last change hasn’t been sent yet, and may be lost if you leave now. Leave anyway?')) return;
   } else if (unsaved) {
@@ -2578,11 +3278,15 @@ function exitRoom() {
   db.ref('.info/connected').off();
   db.ref(`rooms/${ROOM_ID}/content`).off();
   db.ref(`rooms/${ROOM_ID}/settings/notesHidden`).off();
+  db.ref(`rooms/${ROOM_ID}/people`).off();
   stopNotes();
+  checkOut();
+  stopSpeech();
 
   // reset state
-  drafts = {};
+  drafts = {}; replyDrafts = {};
   sessionStorage.removeItem('closereader_drafts');
+  sessionStorage.removeItem('closereader_replies');
   sessionStorage.removeItem('closereader_session');
   cameFrom = null;
   if (activeSelection) clearSelection();
@@ -2593,13 +3297,17 @@ function exitRoom() {
   if (IS_TEACHER) teacherAuth.signOut();
   ROOM_ID = null; MY_ID = null; MY_UID = null; MY_NAME = null; IS_TEACHER = false;
   published = null; currentText = ''; words = []; wordEls = [];
-  currentTags = []; allAnnotations = {}; shownNotes = [];
+  currentTags = []; allAnnotations = {}; shownNotes = []; replies = new Map();
+  people = null; spotlight = null; spotWaiting = false; notesLoaded = false;
   currentWidx = 0; anchorWidx = null;
   notesHidden = null; namesHidden = false; studentNumbers = new Map();
   readFailed = false;
   selectedAnnTags = new Set();
   epCustomTags = []; epSelectedTags = new Set(DEFAULT_TAGS.map(t => t.id));
-  ['epTitle', 'epSource', 'epText', 'epCustomTag', 'annNote'].forEach(id => { $(id).value = ''; });
+  ['epTitle', 'epSource', 'epText', 'epCustomTag', 'annNote', 'askText', 'replyText'].forEach(id => { $(id).value = ''; });
+
+  renderQuestion();
+  renderSpotButton();
 
   // reset the page
   showScreen('reading', false);
@@ -2660,6 +3368,9 @@ function exitRoom() {
   teacherAuth.onAuthStateChanged(renderLanding);
   checkRoom();
   $('annNote').addEventListener('input', formChanged);
+  $('replyText').addEventListener('input', replyChanged);
+  $('sayBtn').hidden = !canSpeak;
+  window.addEventListener('pagehide', () => stopSpeech());
   $('epCustomTag').addEventListener('keydown', e => { if (e.key === 'Enter') addCustomTag(); });
 
   // the highlights are drawn to fit the words, so draw them again when those move
