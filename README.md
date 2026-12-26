@@ -6,11 +6,11 @@ A live classroom annotation tool. Teachers paste any text into a shared room; st
 
 Everyone goes to the same URL. The teacher signs in and picks a room code; students join with just the code and their name.
 
-**Teacher** checks "I'm the teacher," enters a room code (e.g. `HIST101`), and signs in with an email and password. A new code becomes theirs, and only they can edit that room. They get a floating **Edit Reading** button to open the edit panel, paste text, configure tags, and publish. The reading appears instantly for everyone in the room.
+**Teacher** checks "I'm the teacher," enters a room code (e.g. `HIST101`), and signs in with an email and password. A new code becomes theirs, and only they can edit that room. They get a floating **Edit Reading** button to open the edit panel, paste text, configure tags, and publish. **Invite** shows a link and a QR code that take students straight to the room. The reading appears instantly for everyone in the room.
 
 Rooms made before teacher accounts keep working as they did: the teacher enters the room code and that room's password. They can link the room to an account if they want to, which replaces the password.
 
-**Students** enter the room code and their name. Clicking a word, or dragging across several, opens the annotation sidebar where they can apply one or more tags and write an optional note. Annotations from all students appear live. On a phone or tablet, tap a word or drag sideways across the text.
+**Students** open the teacher's link, or enter the room code, and add their name. Clicking a word, or dragging across several, opens the annotation sidebar where they can apply one or more tags and write an optional note. Annotations from all students appear live. On a phone or tablet, tap a word or drag sideways across the text.
 
 **With a keyboard,** Tab to the reading and move between words with the arrow keys. Hold Shift with the arrows to select several words, press Enter to read or add notes, and press Escape to go back to the text.
 
@@ -20,7 +20,9 @@ Rooms made before teacher accounts keep working as they did: the teacher enters 
 - 8 default tags: Confusing, Interesting, Important, Surprising, Question, Quotable, Agree, Disagree
 - Teachers can toggle tags on/off and add custom ones before publishing
 - Colored highlights show at a glance where the class is engaging
-- Clicking a highlight lists every note that touches those words
+- Clicking a highlight lists every note that touches those words. **All notes** lists every note in the room, by tag or by student, and clicking one goes to its passage
+- Teachers can hide notes from students until they've all had a think, then reveal them. Until then students see only their own
+- Teachers can hide names on their own screen, for projecting. Everyone becomes "Student 1", "Student 2" and so on, there and in the PDF. Students' own screens and the JSON export still show names
 - Students can edit or delete their own notes; teachers can delete any note
 - Teachers can edit the text after publishing — notes move with the words they were written on. Notes on words that were removed are hidden from the reading but stay in the exports
 - Teachers can export the room as JSON or as a PDF
@@ -91,10 +93,21 @@ The Firebase project is configured in `index.html`. In the [Firebase console](ht
             }
           }
         },
-        "annotations": {
+        "settings": {
           ".read": true,
+          ".write": "auth != null && (root.child('rooms/' + $room + '/config/ownerUid').val() === auth.uid || (root.child('rooms/' + $room + '/config/teacherPassword').isString() && root.child('rooms/' + $room + '/config/access/' + auth.uid).val() === root.child('rooms/' + $room + '/config/teacherPassword').val()))",
+          "notesHidden": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "annotations": {
+          ".read": "root.child('rooms/' + $room + '/settings/notesHidden').val() !== true || (auth != null && (root.child('rooms/' + $room + '/config/ownerUid').val() === auth.uid || (root.child('rooms/' + $room + '/config/teacherPassword').isString() && root.child('rooms/' + $room + '/config/access/' + auth.uid).val() === root.child('rooms/' + $room + '/config/teacherPassword').val())))",
           "$note": {
             "$student": {
+              ".read": "!data.child('uid').exists() || (auth != null && data.child('uid').val() === auth.uid)",
               ".write": "(auth != null && (root.child('rooms/' + $room + '/config/ownerUid').val() === auth.uid || (root.child('rooms/' + $room + '/config/teacherPassword').isString() && root.child('rooms/' + $room + '/config/access/' + auth.uid).val() === root.child('rooms/' + $room + '/config/teacherPassword').val()))) || (!data.exists() && root.child('rooms/' + $room + '/content').exists() && (!newData.child('uid').exists() || (auth != null && newData.child('uid').val() === auth.uid))) || (auth != null && data.child('uid').val() === auth.uid && (!newData.exists() || newData.child('uid').val() === auth.uid))",
               ".validate": "newData.hasChildren(['text', 'startWidx', 'endWidx', 'tags', 'studentName'])",
               "note": {
@@ -112,7 +125,7 @@ The Firebase project is configured in `index.html`. In the [Firebase console](ht
 }
 ```
 
-With these rules, only a room's teacher can change its reading, students can only change their own notes, and nobody can list rooms or read a room password. Anyone who knows a room code can still read that room and add notes to it, under any name they type.
+With these rules, only a room's teacher can change its reading, students can only change their own notes, and nobody can list rooms or read a room password. While a teacher is hiding notes, the database gives each student only their own. Anyone who knows a room code can still read that room and add notes to it, under any name they type.
 
 Firebase allows 100 new accounts per hour from one internet address, and each new student device counts as one. Past that, students can still join and add notes, but can't edit them afterwards. The limit can be raised for a while under Authentication → Settings.
 
@@ -121,7 +134,7 @@ Firebase allows 100 new accounts per hour from one internet address, and each ne
 From a version without teacher accounts. Existing rooms, readings, notes and room passwords all carry over, and teachers don't have to do anything.
 
 1. Enable **Email/Password** and **Anonymous** sign-in, as above. The older version ignores this.
-2. Put the new version live. It works with the old rules too. Until step 3 the site is as open as it was before.
+2. Put the new version live. It works with the old rules too. Until step 3 the site is as open as it was before, and hidden notes are only hidden on the page: someone determined could still read them.
 3. When no class is running, and pages opened before step 2 have been closed or refreshed, paste the rules above. Copy the old rules somewhere first: pasting them back undoes this step.
 
 One thing changes for students: once the new version is live, they can't edit notes they wrote before it. Their teacher can still delete those.
@@ -135,6 +148,8 @@ rooms/{ROOM_CODE}/
     createdAt         timestamp
     teacherPassword   string   only in rooms from before accounts; not readable
     access/{uid}      string   who has entered that password; not readable
+  settings/
+    notesHidden       boolean  students get only their own notes
   content/
     title             string
     source            string

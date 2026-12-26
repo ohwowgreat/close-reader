@@ -76,7 +76,7 @@
     line-height: 1;
   }
   .font-size-btn:hover { border-color: var(--ink); color: var(--ink); }
-  .btn-exit {
+  .btn-exit, .btn-invite {
     font-family: 'Inter', sans-serif;
     font-size: 10px; font-weight: 700;
     letter-spacing: 0.12em; text-transform: uppercase;
@@ -88,6 +88,9 @@
     transition: all 0.12s;
   }
   .btn-exit:hover { border-color: var(--red); color: var(--red); }
+  .btn-invite { display: none; border-color: var(--ink); color: var(--ink); }
+  .btn-invite.show { display: block; }
+  .btn-invite:hover { background: var(--ink); color: #fff; }
   .room-code-badge {
     font-size: 10px; font-weight: 700;
     letter-spacing: 0.14em; text-transform: uppercase;
@@ -107,6 +110,25 @@
   }
   .sync-pill.ok  { color: #157A38; border-color: #157A38; }
   .sync-pill.err { color: var(--red); border-color: var(--red); }
+
+  /* ── Invite ────────────────────────────────────────────────────────────────── */
+  .invite {
+    margin: auto; padding: 32px 40px 28px;
+    width: 600px; max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px); overflow-y: auto;
+    background: var(--bg); color: var(--ink);
+    border: none; border-top: 3px solid var(--red);
+    text-align: center;
+  }
+  .invite:not([open]) { display: none; }
+  .invite::backdrop { background: rgba(34, 34, 32, 0.6); }
+  .invite h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .invite p { font-size: 17px; line-height: 1.6; color: var(--mid); overflow-wrap: anywhere; }
+  .invite p strong { color: var(--ink); }
+  .invite-qr { width: min(50vh, 100%); margin: 16px auto; background: #fff; }
+  .invite-qr svg { display: block; width: 100%; }
+  .invite-link { display: flex; gap: 8px; margin-bottom: 16px; text-align: left; }
+  .invite-link input { flex: 1; min-width: 0; font-size: 13px; }
 
   /* ── Views ─────────────────────────────────────────────────────────────────── */
   .view { display: none; }
@@ -381,6 +403,7 @@
     transition: background-color 0.1s, color 0.1s;
   }
   .word:hover { filter: brightness(0.85); }
+  .word { scroll-margin: 110px 0; }
   .word:focus-visible { outline-offset: 0; }
   .word.selecting { /* !important: shows over a highlight's own colours too */
     background-color: #C4D7F7 !important;
@@ -420,6 +443,11 @@
     padding: 10px 12px; margin-bottom: 16px;
   }
   .offline-hint.show { display: block; }
+  .notes-hint {
+    font-size: 12px; line-height: 1.6; color: var(--ink);
+    border: 1px solid var(--control);
+    padding: 10px 12px; margin-bottom: 16px;
+  }
 
   /* annotation form */
   .ann-head {
@@ -509,8 +537,38 @@
   }
   .cai-note { font-size: 13px; color: var(--ink); line-height: 1.55; }
   .cai-actions { display: flex; gap: 14px; margin-top: 6px; }
+  .cai-gone { font-size: 11px; color: var(--mid); margin-bottom: 8px; }
+  button.cai-quote { /* in the list of all notes, goes to the passage */
+    display: block; width: 100%; text-align: left;
+    background: none; border-width: 0 0 0 2px;
+    font-family: 'Inter', sans-serif; cursor: pointer;
+    color: var(--ink); text-decoration: underline;
+    text-decoration-color: var(--control); text-underline-offset: 3px;
+  }
+  button.cai-quote:hover { border-color: var(--red); text-decoration-color: var(--red); }
 
-  /* teacher export */
+  /* list of all notes */
+  .all-notes { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+  body.has-selection .all-notes { display: none; }
+  #allNotesBtn::before { content: '▸ '; }
+  #allNotesBtn[aria-expanded="true"]::before { content: '▾ '; }
+  .note-filters { display: flex; gap: 8px; margin: 12px 0; }
+  .note-filters select {
+    flex: 1; min-width: 0;
+    font-family: 'Inter', sans-serif; font-size: 13px;
+    padding: 8px 6px; border-radius: 0;
+    background: var(--bg); color: var(--ink);
+    border: 1px solid var(--control);
+  }
+  .note-count { font-size: 12px; color: var(--mid); margin-bottom: 8px; }
+
+  /* teacher tools */
+  .tool-check {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 12px; cursor: pointer;
+    font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--ink);
+  }
+  .tool-check input { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; cursor: pointer; }
   .teacher-tools {
     margin-top: 32px; padding-top: 20px;
     border-top: 1px solid var(--border);
@@ -519,7 +577,7 @@
     font-family: 'Inter', sans-serif;
     font-size: 11px; font-weight: 700;
     letter-spacing: 0.1em; text-transform: uppercase;
-    padding: 10px 18px;
+    padding: 10px 18px; margin: 0 1px 6px 0;
     background: none; border: 1px solid var(--border);
     color: var(--mid); cursor: pointer; transition: all 0.12s;
   }
@@ -561,6 +619,7 @@
       <button class="font-size-btn" aria-label="A− smaller text" onclick="changeFontSize(-2)">A−</button>
       <button class="font-size-btn" aria-label="A+ larger text" onclick="changeFontSize(2)">A+</button>
     </div>
+    <button class="btn-invite" id="inviteBtn" onclick="openInvite()">Invite</button>
     <button class="btn-exit" onclick="exitRoom()">Exit</button>
   </div>
 </header>
@@ -627,7 +686,7 @@
     </div>
     <div class="how-step">
       <div class="how-num">2</div>
-      <div class="how-text"><strong>Students</strong> go to this same page, type the room code and their name, and join — no account needed.</div>
+      <div class="how-text"><strong>Students</strong> scan the teacher's QR code or open the link, or go to this same page and type the room code. They add their name and join — no account needed.</div>
     </div>
     <div class="how-step">
       <div class="how-num">3</div>
@@ -695,9 +754,10 @@
   <aside id="sidebar" aria-label="Notes">
    <div class="sidebar-inner" id="sidebarInner">
     <div class="offline-hint" id="offlineHint">No connection. Keep this page open and your notes will be sent when you're back online.</div>
+    <div class="notes-hint" id="notesHint" hidden></div>
     <div class="sidebar-prompt" id="sidebarPrompt">
       Click or drag to select any word, phrase, or sentence. Click a highlight to read the notes on it.
-      <div class="sidebar-hint">Select one or more tags, add an optional note, and hit Save. Your annotation is visible to everyone instantly.</div>
+      <div class="sidebar-hint">Select one or more tags, add an optional note, and hit Save.<span id="visibleNow"> Your annotation is visible to everyone instantly.</span></div>
       <div class="sidebar-hint" id="keyboardHelp">With a keyboard: Tab to the reading, move between words with the arrow keys, hold Shift to select several, and press Enter to read or add notes.</div>
     </div>
     <div id="annotationForm" style="display:none">
@@ -712,8 +772,21 @@
     </div>
     <div id="classAnns"></div>
     <div class="teacher-tools" id="teacherTools" style="display:none">
+      <label class="tool-check"><input type="checkbox" id="hideNotes" onchange="hideNotes(this.checked)" /> Hide notes from students</label>
+      <label class="tool-check"><input type="checkbox" id="hideNames" onchange="hideNames(this.checked)" /> Hide names on this screen</label>
       <button class="btn-export" onclick="exportData()">Export JSON</button>
-      <button class="btn-export" onclick="exportPDF()">Export PDF</button>
+      <button class="btn-export" id="exportPdfBtn" onclick="exportPDF()">Export PDF</button>
+    </div>
+    <div class="all-notes" id="allNotes" hidden>
+      <button class="btn-text" id="allNotesBtn" aria-expanded="false" aria-controls="allNotesBody" onclick="toggleAllNotes()">All notes</button>
+      <div id="allNotesBody" hidden>
+        <div class="note-filters">
+          <select id="filterTag" aria-label="Show notes with tag" onchange="filterNotes()"></select>
+          <select id="filterPerson" aria-label="Show notes by" onchange="filterNotes()"></select>
+        </div>
+        <div class="note-count" id="noteCount"></div>
+        <div id="allNotesList"></div>
+      </div>
     </div>
    </div>
   </aside>
@@ -721,6 +794,19 @@
 
 <!-- floating edit toggle (teacher) -->
 <button class="ep-toggle" id="epToggle" aria-controls="editPanel" onclick="toggleEditPanel()">Edit Reading</button>
+
+<!-- invite students (teacher) -->
+<dialog class="invite" id="inviteDialog" aria-labelledby="inviteTitle">
+  <h2 id="inviteTitle">Join this room</h2>
+  <p>Go to <strong id="inviteSite"></strong> and enter <strong id="inviteCode"></strong><span id="inviteOrScan">, or scan:</span></p>
+  <div class="invite-qr" id="inviteQr"></div>
+  <div class="invite-link">
+    <input type="text" id="inviteLink" aria-label="Link to this room" readonly onfocus="this.select()" />
+    <button class="btn-sm" id="copyBtn" onclick="copyInvite()" autofocus>Copy link</button>
+  </div>
+  <div class="sr-only" id="inviteStatus" aria-live="polite"></div>
+  <button class="btn-text" onclick="document.getElementById('inviteDialog').close()">Close</button>
+</dialog>
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -772,6 +858,17 @@ let currentTags     = [];
 let selectedAnnTags = new Set();
 let allAnnotations  = {};
 let shownNotes      = [];  // notes listed in the sidebar right now
+
+// Hidden notes: students get only their own until the teacher reveals the rest.
+// The database refuses the others, so they never reach a student's browser.
+let notesHidden     = null; // not known until the room's setting has loaded
+let noteListeners   = [];   // the database references being listened to for notes
+let namesHidden     = false; // on this teacher's screen only
+let studentNumbers  = new Map(); // what to call each person while names are hidden
+
+// list of all notes
+let allNotesOpen    = false;
+let cameFrom        = null; // the note in the list that led to the open passage
 
 // drag-select state
 let dragStartWidx   = null;
@@ -1208,7 +1305,9 @@ function enterRoom() {
 
   if (IS_TEACHER) {
     document.getElementById('epToggle').classList.add('show');
+    document.getElementById('inviteBtn').classList.add('show');
     document.getElementById('teacherTools').style.display = 'block';
+    hideNames(localStorage.getItem('closereader_hidenames') === '1', true);
     setEditPanel(true);
     renderEpTagsGrid();
   }
@@ -1253,14 +1352,81 @@ function subscribeRoom() {
     renderReading();
     setCurrentWord(Math.max(0, map[currentWidx] ?? 0), wasReading);
     followSelection(map);
+    renderNotes();
   }, () => { readFailed = true; renderSyncStatus(); });
 
-  // annotations
-  db.ref(`rooms/${ROOM_ID}/annotations`).on('value', snap => {
+  // annotations, once it's known which ones this person may have
+  db.ref(`rooms/${ROOM_ID}/settings/notesHidden`).on('value',
+    snap => notesHiddenChanged(snap.val() === true),
+    () => notesHiddenChanged(false)); // database rules from before this setting
+}
+
+function notesHiddenChanged(hidden) {
+  if (hidden === notesHidden) return;
+  const first = notesHidden === null;
+  notesHidden = hidden;
+
+  const hint = document.getElementById('notesHint');
+  hint.hidden = !hidden;
+  hint.textContent = IS_TEACHER
+    ? 'Notes are hidden: students see only their own. You still see everyone\'s, so don\'t project this screen until you want the class to see them.'
+    : 'Your teacher has hidden the class\'s notes for now. Only you and your teacher can see yours.';
+  document.getElementById('visibleNow').hidden = hidden;
+  document.getElementById('hideNotes').checked = hidden;
+  if (hidden) announce(hint.textContent);
+  else if (!first) announce(IS_TEACHER ? 'Notes are visible to students.' : 'Your teacher has revealed the class\'s notes.');
+
+  if (first || !IS_TEACHER) subscribeNotes();
+}
+
+function onlyMyNotes() { return notesHidden && !IS_TEACHER; }
+
+function subscribeNotes() {
+  stopNotes();
+  readFailed = false; // hiding notes ends the previous listener with an error
+  renderSyncStatus();
+  if (onlyMyNotes()) {
+    allAnnotations = {};
+    notesChanged();
+    myNoteKeys().forEach(listenToMyNote);
+    return;
+  }
+  const ref = db.ref(`rooms/${ROOM_ID}/annotations`);
+  noteListeners.push(ref);
+  ref.on('value', snap => {
     allAnnotations = snap.val() || {};
-    renderHighlights();
-    renderClassAnns();
+    if (!IS_TEACHER) saveMyNoteKeys(Object.keys(allAnnotations).filter(key => allAnnotations[key][MY_ID]));
+    notesChanged();
   }, () => { readFailed = true; renderSyncStatus(); });
+}
+
+function stopNotes() {
+  noteListeners.forEach(ref => ref.off());
+  noteListeners = [];
+}
+
+// While notes are hidden a student can't look through the room for their own, so
+// this device remembers where they are.
+function myNoteKeys()         { return JSON.parse(localStorage.getItem(`closereader_notes:${ROOM_ID}:${MY_ID}`) || '[]'); }
+function saveMyNoteKeys(keys) { localStorage.setItem(`closereader_notes:${ROOM_ID}:${MY_ID}`, JSON.stringify(keys)); }
+
+function listenToMyNote(key) {
+  const ref = db.ref(`rooms/${ROOM_ID}/annotations/${key}/${MY_ID}`);
+  noteListeners.push(ref);
+  ref.on('value', snap => {
+    if (snap.exists()) allAnnotations[key] = { [MY_ID]: snap.val() };
+    else delete allAnnotations[key];
+    notesChanged();
+  }, () => { /* not this person's any more */ });
+}
+
+function notesChanged() {
+  // number people in the order they first wrote, and keep their number after that
+  Object.keys(allAnnotations).sort().forEach(key => Object.values(allAnnotations[key] || {}).forEach(a => {
+    if (a && !studentNumbers.has(personKey(a))) studentNumbers.set(personKey(a), studentNumbers.size + 1);
+  }));
+  renderHighlights();
+  renderNotes();
 }
 
 // ── Notes ─────────────────────────────────────────────────────────────────────
@@ -1281,6 +1447,13 @@ function allNotes() {
 
 // Notes saved without an identity have no uid, and only the teacher can change those
 function isMyNote(n) { return n.sid === MY_ID && !!MY_UID && n.uid === MY_UID; }
+
+// Someone on two devices is one person to the teacher, so people go by name
+function personKey(n) { return (n.studentName || 'Anonymous').trim().toLowerCase(); }
+
+function shownName(n) {
+  return namesHidden && !isMyNote(n) ? `Student ${studentNumbers.get(personKey(n))}` : n.studentName || 'Anonymous';
+}
 
 function myNoteAt(start, end) {
   return allNotes().find(n => n.placed && isMyNote(n) && n.startWidx === start && n.endWidx === end);
@@ -1371,6 +1544,7 @@ function setActiveRange(start, end) {
 }
 
 function selectRange(start, end, viaKeyboard = false) {
+  cameFrom = null;
   setActiveRange(start, end);
   setCurrentWord(start);
 
@@ -1386,7 +1560,7 @@ function selectRange(start, end, viaKeyboard = false) {
   formChanged(false);
 
   renderAnnTags();
-  renderClassAnns();
+  renderNotes();
 
   // bring the form into view, and on phones keep the words clear of the sheet
   if (viaKeyboard) document.querySelector('#annTagsGrid button').focus({ preventScroll: true });
@@ -1400,17 +1574,28 @@ function selectRange(start, end, viaKeyboard = false) {
 }
 
 function clearSelection() {
-  if (document.getElementById('annotationForm').contains(document.activeElement)
-    || document.getElementById('classAnns').contains(document.activeElement)) {
-    setCurrentWord(currentWidx, true); // hand keyboard focus back to the reading
-  }
+  const hadFocus = document.getElementById('annotationForm').contains(document.activeElement)
+    || document.getElementById('classAnns').contains(document.activeElement);
+  const from = cameFrom;
+  cameFrom = null;
   activeSelection = null;
   unsaved = false;
   wordEls.forEach(el => el.classList.remove('active'));
   document.body.classList.remove('has-selection');
   document.getElementById('sidebarPrompt').style.display = 'block';
   document.getElementById('annotationForm').style.display = 'none';
-  renderClassAnns();
+  renderNotes();
+
+  // go back to where this passage was opened from: the list of notes, or the reading
+  if (from) {
+    document.getElementById('sidebarInner').scrollTop = from.sidebarScroll;
+    if (from.sheet) window.scrollTo(0, from.pageScroll);
+    const i = shownNotes.findIndex(n => n.key === from.key && n.sid === from.sid);
+    if (hadFocus) (document.querySelector(`#allNotesList [data-act="show"][data-i="${i}"]`)
+      || document.getElementById('allNotesBtn')).focus({ preventScroll: true });
+  } else if (hadFocus) {
+    setCurrentWord(currentWidx, true);
+  }
 }
 
 // The teacher republished: keep the same words selected, and the form as it is.
@@ -1420,7 +1605,7 @@ function followSelection(map) {
   if (to) {
     setActiveRange(to.start, to.end);
     renderAnnTags();
-    renderClassAnns();
+    renderNotes();
     return;
   }
   const hadDraft = unsaved;
@@ -1600,29 +1785,92 @@ function formChanged(byUser) {
   document.getElementById('saveBtn').textContent = 'Save →';
 }
 
-// List every note that touches the selected words, not only exact matches
-function renderClassAnns() {
-  const container = document.getElementById('classAnns');
+// ── Notes in the sidebar ──────────────────────────────────────────────────────
+// With words selected, the notes on them. Otherwise the list of all notes, if open.
+function renderNotes() {
+  if (activeSelection) {
+    renderNotesHere();
+  } else {
+    document.getElementById('classAnns').innerHTML = '';
+    renderAllNotes();
+  }
+}
+
+// Every note that touches the selected words, not only exact matches
+function renderNotesHere() {
+  const { start, end, text } = activeSelection;
+  const exact = n => n.startWidx === start && n.endWidx === end;
+  const notes = allNotes()
+    .filter(n => n.placed && n.startWidx <= end && n.endWidx >= start)
+    .sort((x, y) => exact(y) - exact(x));
+  const quote = n => n.text !== text ? `<div class="cai-quote">${escHtml(n.text)}</div>` : '';
+  const heading = `<h2 class="class-ann-heading">${onlyMyNotes() ? 'Your' : 'Class'} Annotations (${notes.length})</h2>`;
+  drawNotes('classAnns', notes, quote, notes.length ? heading : '', 'closeBtn');
+}
+
+function renderAllNotes() {
+  const notes = allNotes();
+  document.getElementById('allNotes').hidden = !words.length;
+  const btn = document.getElementById('allNotesBtn');
+  btn.textContent = `${onlyMyNotes() ? 'Your' : 'All'} notes (${notes.length})`;
+  btn.setAttribute('aria-expanded', allNotesOpen);
+  document.getElementById('allNotesBody').hidden = !allNotesOpen;
+  if (!allNotesOpen) return;
+
+  const people = new Map();
+  notes.forEach(n => {
+    const p = people.get(personKey(n)) || { name: shownName(n), count: 0 };
+    people.set(personKey(n), { ...p, count: p.count + 1 });
+  });
+  const tag = fillFilter('filterTag', 'All tags', currentTags.map(t =>
+    [t.id, `${t.label} (${notes.filter(n => n.tags.includes(t.id)).length})`]));
+  const person = fillFilter('filterPerson', 'Everyone', [...people]
+    .sort(([, x], [, y]) => x.name.localeCompare(y.name, undefined, { numeric: true }))
+    .map(([key, p]) => [key, `${p.name} (${p.count})`]));
+
+  const shown = notes.filter(n => (!tag || n.tags.includes(tag)) && (!person || personKey(n) === person));
+  document.getElementById('noteCount').textContent = !notes.length ? 'No notes yet.'
+    : shown.length < notes.length ? `Showing ${shown.length} of ${notes.length}` : '';
+  drawNotes('allNotesList', shown, (n, i) => n.placed
+    ? `<button class="cai-quote" data-act="show" data-i="${i}" onclick="showNote(${i}, event.detail === 0)">${escHtml(n.text)}</button>`
+    : `<div class="cai-quote">${escHtml(n.text)}</div><div class="cai-gone">These words are no longer in the reading.</div>`,
+    '', 'allNotesBtn');
+}
+
+// Set a filter's choices and return the chosen one, or '' for all
+function fillFilter(id, allLabel, choices) {
+  const select = document.getElementById(id);
+  const wanted = [['', allLabel], ...choices];
+  const same = select.options.length === wanted.length
+    && wanted.every(([value, label], i) => select.options[i].value === value && select.options[i].text === label);
+  if (!same) { // redrawing would close the menu while someone is choosing
+    const chosen = select.value;
+    select.replaceChildren(...wanted.map(([value, label]) => new Option(label, value)));
+    select.value = wanted.some(([value]) => value === chosen) ? chosen : '';
+  }
+  return select.value;
+}
+
+function toggleAllNotes() {
+  allNotesOpen = !allNotesOpen;
+  renderAllNotes();
+}
+
+function filterNotes() {
+  renderAllNotes();
+  announce(`${shownNotes.length} note${shownNotes.length !== 1 ? 's' : ''}`);
+}
+
+// Fill one of the two lists. quote(note, i) gives the HTML for the words it's on.
+// If one of its buttons has keyboard focus, that note's button keeps it.
+function drawNotes(containerId, notes, quote, heading, fallbackId) {
+  const container = document.getElementById(containerId);
   const focused = container.contains(document.activeElement) ? document.activeElement.dataset : null;
   const focusedNote = focused && shownNotes[focused.i];
-  shownNotes = [];
-  if (activeSelection) {
-    const { start, end } = activeSelection;
-    const exact = n => n.startWidx === start && n.endWidx === end;
-    shownNotes = allNotes()
-      .filter(n => n.placed && n.startWidx <= end && n.endWidx >= start)
-      .sort((x, y) => exact(y) - exact(x));
-  }
-  const refocus = () => {
-    if (!focusedNote || !activeSelection) return;
-    const i = shownNotes.findIndex(n => n.key === focusedNote.key && n.sid === focusedNote.sid);
-    (container.querySelector(`[data-act="${focused.act}"][data-i="${i}"]`)
-      || document.getElementById('closeBtn')).focus({ preventScroll: true });
-  };
-  if (!shownNotes.length) { container.innerHTML = ''; refocus(); return; }
+  shownNotes = notes;
 
   const byId = tagsById();
-  const items = shownNotes.map((n, i) => {
+  container.innerHTML = heading + notes.map((n, i) => {
     const isMine = isMyNote(n);
     const tagPills = n.tags.map(tid => {
       const t = byId[tid];
@@ -1630,35 +1878,50 @@ function renderClassAnns() {
       const label = t ? t.label : tid;
       return `<span class="cai-tag" style="color:${color};border-color:${color}">${escHtml(label)}</span>`;
     }).join('');
-    const quote = n.text !== activeSelection.text ? `<div class="cai-quote">${escHtml(n.text)}</div>` : '';
     const note = n.note ? `<div class="cai-note">${escHtml(n.note)}</div>` : '';
-    const edit = isMine ? `<button class="btn-text" data-act="edit" data-i="${i}" onclick="editNote(${i}, event.detail === 0)">Edit</button>` : '';
+    const edit = isMine && n.placed ? `<button class="btn-text" data-act="edit" data-i="${i}" onclick="showNote(${i}, event.detail === 0)">Edit</button>` : '';
     const del  = isMine || IS_TEACHER ? `<button class="btn-text" data-act="delete" data-i="${i}" onclick="deleteNote(${i})">Delete</button>` : '';
     return `<div class="class-ann-item">
-      <div class="cai-name">${escHtml(n.studentName || 'Anonymous')}${isMine ? ' (you)' : ''}</div>
-      ${quote}
+      <div class="cai-name">${escHtml(shownName(n))}${isMine ? ' (you)' : ''}</div>
+      ${quote(n, i)}
       <div class="cai-tags">${tagPills}</div>
       ${note}
       ${edit || del ? `<div class="cai-actions">${edit}${del}</div>` : ''}
     </div>`;
   }).join('');
 
-  container.innerHTML = `<h2 class="class-ann-heading">Class Annotations (${shownNotes.length})</h2>${items}`;
-  refocus();
+  if (!focusedNote) return;
+  const i = notes.findIndex(n => n.key === focusedNote.key && n.sid === focusedNote.sid);
+  (container.querySelector(`[data-act="${focused.act}"][data-i="${i}"]`)
+    || document.getElementById(fallbackId)).focus({ preventScroll: true });
 }
 
-function editNote(i, viaKeyboard) {
-  selectRange(shownNotes[i].startWidx, shownNotes[i].endWidx, viaKeyboard);
+// Select the words a note is on, which opens it for editing if it's yours
+function showNote(i, viaKeyboard) {
+  const { key, sid, startWidx, endWidx } = shownNotes[i];
+  const from = activeSelection ? cameFrom : {
+    key, sid,
+    sidebarScroll: document.getElementById('sidebarInner').scrollTop,
+    pageScroll: window.scrollY
+  };
+  const fromList = !activeSelection;
+  selectRange(startWidx, endWidx, viaKeyboard);
+  if (from) from.sheet = getComputedStyle(document.getElementById('sidebar')).position === 'fixed';
+  cameFrom = from;
+  if (fromList) wordEls[startWidx].scrollIntoView({ block: from.sheet ? 'start' : 'nearest' });
 }
 
 async function deleteNote(i) {
   const n = shownNotes[i];
   const isMine = isMyNote(n);
-  if (!confirm(isMine ? 'Delete your note?' : `Delete the note by ${n.studentName || 'Anonymous'}?`)) return;
-  const { start, end } = activeSelection;
+  if (!confirm(isMine ? 'Delete your note?' : `Delete the note by ${shownName(n)}?`)) return;
   const done = trackWrite(db.ref(`rooms/${ROOM_ID}/annotations/${n.key}/${n.sid}`).remove(), 'Delete failed: ');
   // the form was showing this note, so empty it
-  if (isMine && n.startWidx === start && n.endWidx === end) selectRange(start, end);
+  if (isMine && activeSelection && n.startWidx === activeSelection.start && n.endWidx === activeSelection.end) {
+    const from = cameFrom;
+    selectRange(n.startWidx, n.endWidx);
+    cameFrom = from;
+  }
   if (await done) announce('Note deleted.');
 }
 
@@ -1680,6 +1943,11 @@ async function saveAnnotation() {
     uid: MY_UID,
     updatedAt: Date.now()
   };
+
+  if (onlyMyNotes() && !mine) {
+    saveMyNoteKeys([...myNoteKeys(), key]);
+    listenToMyNote(key);
+  }
 
   const btn = document.getElementById('saveBtn');
   const seq = ++saveSeq;
@@ -1801,6 +2069,146 @@ async function publishReading() {
   if (ok) setEditPanel(false);
 }
 
+// ── Teacher tools ─────────────────────────────────────────────────────────────
+function hideNotes(on) {
+  trackWrite(db.ref(`rooms/${ROOM_ID}/settings/notesHidden`).set(on), 'Could not change this: ');
+}
+
+// Only this screen, for projecting: students' own pages and the JSON export keep names
+function hideNames(on, quietly = false) {
+  namesHidden = on;
+  localStorage.setItem('closereader_hidenames', on ? '1' : '');
+  document.getElementById('hideNames').checked = on;
+  document.getElementById('exportPdfBtn').textContent = on ? 'Export PDF without names' : 'Export PDF';
+  renderNotes();
+  if (!quietly) announce(on ? 'Names are hidden on this screen.' : 'Names are shown.');
+}
+
+// ── Invite students ───────────────────────────────────────────────────────────
+function openInvite() {
+  const page = location.origin + location.pathname.replace(/index\.html$/, '');
+  const link = `${page}?room=${ROOM_ID}`;
+  document.getElementById('inviteSite').textContent = page.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  document.getElementById('inviteCode').textContent = ROOM_ID;
+  document.getElementById('inviteLink').value = link;
+  document.getElementById('copyBtn').textContent = 'Copy link';
+  document.getElementById('inviteStatus').textContent = '';
+
+  const qr = qrCode(link);
+  document.getElementById('inviteOrScan').hidden = !qr;
+  document.getElementById('inviteQr').innerHTML = !qr ? '' :
+    `<svg viewBox="-4 -4 ${qr.length + 8} ${qr.length + 8}" shape-rendering="crispEdges" role="img" aria-label="QR code for the link to this room">
+      <path d="${qr.map((row, y) => row.map((on, x) => on ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>`;
+  document.getElementById('inviteDialog').showModal();
+}
+
+async function copyInvite() {
+  const input = document.getElementById('inviteLink');
+  try {
+    await navigator.clipboard.writeText(input.value);
+  } catch (e) { // not allowed here, so leave it selected to copy by hand
+    input.focus();
+    document.getElementById('inviteStatus').textContent = 'The link is selected. Copy it with Ctrl+C or Command+C.';
+    return;
+  }
+  document.getElementById('copyBtn').textContent = 'Copied ✓';
+  document.getElementById('inviteStatus').textContent = 'Link copied.';
+}
+
+// Made here so that room codes aren't sent to a QR code website. Returns rows of
+// true (dark) and false, or null if the text is over 106 characters: sizes 1 to 5 at
+// the lowest level of error correction, which keeps the squares big when projected.
+function qrCode(text) {
+  const bytes = [...new TextEncoder().encode(text)];
+  const version = [17, 32, 53, 78, 106].findIndex(max => bytes.length <= max) + 1;
+  if (!version) return null;
+  const dataLength  = [19, 34, 55, 80, 108][version - 1];
+  const checkLength = [7, 10, 15, 20, 26][version - 1];
+  const size = 17 + 4 * version;
+
+  // the data: "bytes" marker (4 bits), length (8 bits), the text, 4 zero bits, padding
+  const data = [0x40 | bytes.length >> 4];
+  [bytes.length, ...bytes].forEach((b, i, all) => data.push((b << 4 & 0xF0) | (all[i + 1] || 0) >> 4));
+  for (let pad = 0xEC; data.length < dataLength; pad ^= 0xEC ^ 0x11) data.push(pad);
+
+  // Reed-Solomon check bytes, the remainder of a division in GF(256)
+  const multiply = (a, b) => {
+    let product = 0;
+    for (; b; b >>= 1) { if (b & 1) product ^= a; a = a << 1 ^ (a >> 7) * 0x11D; }
+    return product;
+  };
+  let divisor = [1];
+  for (let i = 0, root = 1; i < checkLength; i++, root = multiply(root, 2)) {
+    divisor = [...divisor, 0].map((c, k) => c ^ multiply(k ? divisor[k - 1] : 0, root));
+  }
+  const rest = [...data, ...new Array(checkLength).fill(0)];
+  data.forEach((_, i) => {
+    const factor = rest[i];
+    divisor.forEach((c, k) => { rest[i + k] ^= multiply(c, factor); });
+  });
+  const bits = [...data, ...rest.slice(dataLength)].map(b => b.toString(2).padStart(8, '0')).join('');
+
+  // fixed patterns: three corners, the small square, and the dotted lines
+  const fixed = Array.from({ length: size }, () => new Array(size).fill(null));
+  const square = (row, col, radius, isDark) => {
+    for (let y = -radius; y <= radius; y++) for (let x = -radius; x <= radius; x++) {
+      if (fixed[row + y] && fixed[row + y][col + x] !== undefined) {
+        fixed[row + y][col + x] = isDark(Math.max(Math.abs(x), Math.abs(y)));
+      }
+    }
+  };
+  [[3, 3], [3, size - 4], [size - 4, 3]].forEach(([row, col]) => square(row, col, 4, ring => ring !== 2 && ring !== 4));
+  if (version > 1) square(size - 7, size - 7, 2, ring => ring !== 1);
+  for (let i = 8; i < size - 8; i++) fixed[6][i] = fixed[i][6] = i % 2 === 0;
+
+  const masks = [
+    (y, x) => (y + x) % 2,             (y, x) => y % 2,
+    (y, x) => x % 3,                   (y, x) => (y + x) % 3,
+    (y, x) => ((y >> 1) + (x / 3 | 0)) % 2, (y, x) => y * x % 2 + y * x % 3,
+    (y, x) => (y * x % 2 + y * x % 3) % 2,  (y, x) => ((y + x) % 2 + y * x % 3) % 2
+  ];
+  const drawWith = (mask, m) => {
+    const grid = fixed.map(row => [...row]);
+    // which mask this is, written twice around the corners
+    let check = 8 | m;
+    for (let i = 0; i < 10; i++) check = check << 1 ^ (check >> 9) * 0x537;
+    const format = ((8 | m) << 10 | check) ^ 0x5412;
+    for (let i = 0; i < 15; i++) {
+      const dark = !!(format >> i & 1);
+      grid[i < 6 ? i : i < 8 ? i + 1 : 8][i < 8 ? 8 : i === 8 ? 7 : 14 - i] = dark;
+      grid[i < 8 ? 8 : size - 15 + i][i < 8 ? size - 1 - i : 8] = dark;
+    }
+    grid[size - 8][8] = true;
+    // the bits, in columns two wide, going up and down from the right
+    let next = 0;
+    for (let right = size - 1, up = true; right > 0; right -= 2, up = !up) {
+      if (right === 6) right--; // skip the dotted line
+      for (let i = 0; i < size; i++) for (const x of [right, right - 1]) {
+        const y = up ? size - 1 - i : i;
+        if (grid[y][x] === null) grid[y][x] = (bits[next++] === '1') !== (mask(y, x) === 0);
+      }
+    }
+    return grid;
+  };
+
+  // use the mask that looks least like the fixed patterns, by the standard's scoring
+  const penalty = grid => {
+    const rows = grid.map(row => row.map(Number).join(''));
+    const cols = rows.map((_, x) => rows.map(row => row[x]).join(''));
+    let score = 0;
+    [...rows, ...cols].forEach(line => {
+      (line.match(/0{5,}|1{5,}/g) || []).forEach(run => { score += run.length - 2; });
+      score += 40 * (line.match(/(?=10111010000|00001011101)/g) || []).length;
+    });
+    for (let y = 1; y < size; y++) for (let x = 1; x < size; x++) {
+      if (grid[y][x] === grid[y - 1][x] && grid[y][x] === grid[y][x - 1] && grid[y][x] === grid[y - 1][x - 1]) score += 3;
+    }
+    const dark = rows.join('').replace(/0/g, '').length / (size * size);
+    return score + 10 * Math.floor(Math.abs(dark - 0.5) * 20);
+  };
+  return masks.map(drawWith).sort((a, b) => penalty(a) - penalty(b))[0];
+}
+
 // ── Export ────────────────────────────────────────────────────────────────────
 async function exportData() {
   const [contentSnap, annSnap] = await Promise.all([
@@ -1842,7 +2250,7 @@ function exportPDF() {
         }).join('');
         const note = a.note ? `<p style="margin:5px 0 0;font-size:13px;color:#222220">${escHtml(a.note)}</p>` : '';
         return `<div style="margin-bottom:8px">
-        <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#666662;margin-bottom:4px">${escHtml(a.studentName || 'Anonymous')}</div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#666662;margin-bottom:4px">${escHtml(shownName(a))}</div>
         <div>${pills}</div>${note}
       </div>`;
       }).join('');
@@ -1915,10 +2323,12 @@ function exitRoom() {
   if (ROOM_ID) {
     db.ref('.info/connected').off();
     db.ref(`rooms/${ROOM_ID}/content`).off();
-    db.ref(`rooms/${ROOM_ID}/annotations`).off();
+    db.ref(`rooms/${ROOM_ID}/settings/notesHidden`).off();
+    stopNotes();
   }
 
   // reset state
+  cameFrom = null;
   clearSelection();
   cancelDrag();
   if (IS_TEACHER) teacherAuth.signOut();
@@ -1926,6 +2336,8 @@ function exitRoom() {
   currentText = ''; words = []; wordEls = [];
   currentTags = []; allAnnotations = {};
   currentWidx = 0; anchorWidx = null;
+  notesHidden = null; namesHidden = false; studentNumbers = new Map();
+  allNotesOpen = false;
   selectedAnnTags = new Set();
   epCustomTags = []; epSelectedTags = new Set(DEFAULT_TAGS.map(t => t.id));
 
@@ -1935,6 +2347,11 @@ function exitRoom() {
   document.getElementById('epToggle').classList.remove('show');
   setEditPanel(false);
   document.getElementById('teacherTools').style.display = 'none';
+  document.getElementById('inviteBtn').classList.remove('show');
+  document.getElementById('notesHint').hidden = true;
+  document.getElementById('visibleNow').hidden = false;
+  ['filterTag', 'filterPerson'].forEach(id => document.getElementById(id).replaceChildren());
+  renderNotes();
   document.getElementById('phrasesContainer').innerHTML =
     '<div class="empty-state">Waiting for the teacher to publish a reading.</div>';
   document.getElementById('readingTitle').textContent = 'Loading…';
@@ -1954,8 +2371,18 @@ function exitRoom() {
 (function init() {
   const savedCode = localStorage.getItem('closereader_room');
   const savedName = localStorage.getItem('closereader_name');
+  const inName = document.getElementById('inName');
   if (savedCode) document.getElementById('inCode').value = savedCode;
-  if (savedName) document.getElementById('inName').value = savedName;
+  if (savedName) inName.value = savedName;
+
+  // opened from a teacher's link or QR code, so only the name is left to enter
+  const invitedTo = (new URLSearchParams(location.search).get('room') || '')
+    .toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (invitedTo) {
+    document.getElementById('inCode').value = invitedTo;
+    inName.focus();
+    inName.select(); // a shared device may still have someone else's name
+  }
 
   // ids used to be one per device; hand that one to whoever used it last
   const deviceId = localStorage.getItem('closereader_id');
