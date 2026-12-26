@@ -147,6 +147,15 @@
   #inCode { font-size: 22px; }
   .invited-code { font-size: 44px; line-height: 1.15; font-weight: 700; letter-spacing: .04em; overflow-wrap: anywhere; }
   #teacherHint { margin-top: -8px; color: var(--ok); }
+  .rooms { list-style: none; display: grid; gap: 10px; }
+  .rooms li { display: flex; align-items: stretch; border-radius: 20px; background: var(--panel); }
+  .rooms .open { flex: 1; min-width: 0; padding: 15px 0 15px 20px; text-align: left; border-radius: inherit; line-height: 1.35; }
+  .rooms .open:hover strong { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  .rooms .open span { display: block; overflow-wrap: anywhere; }
+  .rooms strong { font-size: 20px; letter-spacing: .05em; }
+  .rooms .take-off { flex: none; padding: 0 20px 0 16px; color: var(--mid); border-radius: inherit; }
+  .rooms .take-off:hover { color: var(--ink); }
+  .rooms :disabled { cursor: default; }
   .password { position: relative; display: block; }
   .password input { padding-right: 76px; }
   .password button { position: absolute; right: 2px; top: 2px; bottom: 2px; padding: 0 14px; font-weight: 600; border-radius: var(--r); }
@@ -686,6 +695,12 @@
   <h1 id="landingTitle" tabindex="-1">Join your class</h1>
   <p class="muted" id="returning" style="margin-top:28px" hidden></p>
 
+  <section id="myRooms" class="entry" aria-labelledby="landingTitle" hidden>
+    <p class="muted" id="roomsNote" role="status"></p>
+    <ul class="rooms" id="roomList"></ul>
+    <button type="button" class="btn soft" id="otherRoomBtn" onclick="showOtherRoom()">Open or make another room</button>
+  </section>
+
   <form id="joinForm" class="entry" novalidate onsubmit="event.preventDefault(); joinRoom()">
     <div id="invitedRow" hidden>
       <p class="muted" style="font-size:17px">You’re joining room</p>
@@ -709,18 +724,18 @@
       <button type="button" class="btn-text" id="linkBtn" onclick="toggleLinking()"></button>
     </div>
 
-    <p id="signedInRow" style="overflow-wrap:anywhere" hidden>
-      Signed in as <strong id="teacherEmail"></strong>.
-      <button type="button" class="btn-text" onclick="signOut()">Sign out</button>
-    </p>
-
     <p class="error load-error" id="formError" role="alert" hidden></p>
     <button type="submit" class="btn main" id="joinBtn">Join</button>
 
     <p class="muted" id="studentHint">Your teacher has the code. You don’t need an account.</p>
     <button type="button" class="btn" id="otherCodeBtn" onclick="useOtherCode()" hidden>Use a different code</button>
   </form>
-  <p class="muted" id="switchRole" style="margin-top:22px; font-size:16px"></p>
+  <button type="button" class="btn-text" id="backToRoomsBtn" onclick="showMyRooms()" style="margin-top:14px" hidden>Back to your rooms</button>
+  <p id="signedInRow" style="margin-top:22px; overflow-wrap:anywhere" hidden>
+    Signed in as <strong id="teacherEmail"></strong>.
+    <button type="button" class="btn-text" onclick="signOut()">Sign out</button>
+  </p>
+  <p class="muted" id="switchRole" style="margin-top:14px; font-size:16px"></p>
   </div>
 </main>
 </div>
@@ -1034,6 +1049,7 @@ let ROOM_ID = null;
 let MY_ID   = null; // this person, by name, on this device
 let MY_UID  = null; // the identity the database rules check, if there is one
 let MY_NAME = null;
+let OWNS_ROOM  = false; // opened with the account it belongs to, not with a room password
 let IS_TEACHER = false; // only decides what is shown; the database rules do the enforcing
 
 // the joining form
@@ -1042,6 +1058,9 @@ let invited         = false; // opened from a teacher's link or QR code
 let roomKind        = null;  // 'new', 'owned' or 'old' (has a password), once looked up
 let roomCheckSeq    = 0;
 let roomCheckTimer  = null;
+let myRooms         = null;  // the signed-in teacher's rooms by code, once loaded
+let roomsLoading    = false;
+let otherRoom       = false; // showing the form for a room that isn't in that list
 let signInReason    = '';    // why the sign-in page was opened, if the form sent them there
 let linkingRoom     = false; // moving an old room to an account
 
@@ -1536,7 +1555,7 @@ async function signIn() {
 }
 
 // The form can't go on without an account. It keeps what has been entered.
-function needAccount(why) { signInReason = why; goTo('signin'); }
+function needAccount(why) { signInReason = why; otherRoom = true; goTo('signin'); }
 
 async function signOut() {
   await teacherAuth.signOut();
@@ -1551,8 +1570,109 @@ function accountChanged() {
     a.textContent = account ? 'Open a room' : 'Create a teacher account';
     a.href = account ? '#open' : '#signup';
   });
+  const uid = account ? account.uid : null;
+  if (uid !== roomsOf) { // someone signed in or out
+    roomsOf = uid;
+    myRooms = null;
+    roomsLoading = false;
+    if (!uid) otherRoom = false;
+    renderRooms();
+    if (uid) loadRooms();
+  }
   renderLanding();
   if (account && !ROOM_ID && PAGES[pageName()] === 'signin') goTo('open', true);
+}
+
+// ── A teacher's list of rooms ─────────────────────────────────────────────────
+// Nobody can ask the database which rooms an account owns, so each room is added to
+// the teacher's own list when they open it. Without the rule for that in the README
+// there is no list, and the form asks for a code as it did before.
+let roomsOf = null; // whose rooms are in myRooms
+function roomsRef(uid) { return teacherApp.database().ref(`teachers/${uid}/rooms`); }
+
+async function loadRooms() {
+  const uid = roomsOf;
+  roomsLoading = true;
+  let found = {};
+  try {
+    found = (await Promise.race([
+      roomsRef(uid).once('value'),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), 5000))
+    ])).val() || {};
+  } catch (e) { console.warn('No list of rooms:', e.message); }
+  if (uid !== roomsOf) return; // signed out, or someone else signed in
+  roomsLoading = false;
+  myRooms = found;
+  const last = roomsByDate()[0];
+  if (last && !ROOM_ID && !$('inName').value) $('inName').value = last[1].name;
+  renderRooms();
+  renderLanding();
+}
+
+function roomsByDate() { return Object.entries(myRooms || {}).sort(([, x], [, y]) => y.openedAt - x.openedAt); }
+
+function whenOpened(time) {
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(time).setHours(0, 0, 0, 0)) / 864e5);
+  if (days <= 0) return 'Opened today';
+  if (days === 1) return 'Opened yesterday';
+  const sameYear = new Date(time).getFullYear() === new Date().getFullYear();
+  return 'Opened ' + new Date(time).toLocaleDateString('en', { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) });
+}
+
+function renderRooms() {
+  $('roomList').innerHTML = roomsByDate().map(([code, r]) => `<li>
+    <button type="button" class="open" data-code="${escHtml(code)}" onclick="openMyRoom(this)"><strong>${escHtml(code)}</strong>
+      <span>${escHtml(r.title || 'No reading yet')}</span><span class="muted when">${whenOpened(r.openedAt)}</span></button>
+    <button type="button" class="take-off" data-code="${escHtml(code)}" onclick="takeOffList(this.dataset.code)" aria-label="Remove ${escHtml(code)} from this list">Remove</button></li>`).join('');
+}
+
+async function openMyRoom(btn) {
+  const { code } = btn.dataset;
+  $('inCode').value = code;
+  $('inName').value = myRooms[code].name;
+  roomCheckSeq++; // a lookup still on its way is for some other code
+  roomKind = 'owned';
+  linkingRoom = false;
+  btn.querySelector('.when').textContent = 'Opening…';
+  $('roomList').querySelectorAll('button').forEach(b => { b.disabled = true; });
+  await joinRoom();
+  renderRooms();
+  if (!ROOM_ID && teacherAccount()) { otherRoom = true; renderLanding(); } // the form says what went wrong
+}
+
+function showOtherRoom() {
+  otherRoom = true;
+  $('inCode').value = '';
+  formError('');
+  checkRoom();
+  $('inCode').focus();
+}
+function showMyRooms() {
+  otherRoom = false;
+  formError('');
+  renderLanding();
+  $('landingTitle').focus();
+}
+
+async function takeOffList(code) {
+  if (!confirm(`Remove ${code} from this list? The room, its reading and its notes are kept. Opening it with its code puts it back here.`)) return;
+  try { await withTimeout(roomsRef(roomsOf).child(code).remove()); }
+  catch (e) { alert('The list could not be changed. Check the internet and try again.'); return; }
+  if (!myRooms) return;
+  delete myRooms[code];
+  renderRooms();
+  renderLanding();
+  $('landingTitle').focus();
+}
+
+// Called with the reading's title when the room opens, and again if that changes
+let listedTitle = null;
+function rememberRoom(title) {
+  title = (title || '').slice(0, 200);
+  if (!OWNS_ROOM || title === listedTitle) return;
+  listedTitle = title;
+  roomsRef(MY_UID).child(ROOM_ID).update({ openedAt: Date.now(), name: MY_NAME, title })
+    .catch(e => console.warn('Not added to the list of rooms:', e.message));
 }
 
 // A code typed on the front page: check it, then ask only for the name
@@ -1584,7 +1704,17 @@ function renderLanding() {
   const signInFirst  = needsAccount && !account;
   const known        = invited && !asTeacher; // the code came with a link, or was checked on the front page
 
-  $('landingTitle').textContent = asTeacher ? 'Open a room' : 'Join your class';
+  const going        = !$('returning').hidden; // on the way back into a room
+  const hasRooms     = !!account && !!myRooms && Object.keys(myRooms).length > 0;
+  const listed       = asTeacher && !otherRoom && (hasRooms || (!!account && roomsLoading));
+
+  $('landingTitle').textContent = listed ? 'Your rooms' : asTeacher ? 'Open a room' : 'Join your class';
+  show('myRooms', listed && !going);
+  show('joinForm', !listed && !going);
+  show('roomsNote', roomsLoading);
+  $('roomsNote').textContent = roomsLoading ? 'Finding your rooms…' : '';
+  show('otherRoomBtn', !roomsLoading);
+  show('backToRoomsBtn', asTeacher && !listed && hasRooms && !going);
   show('invitedRow', known);
   $('invitedCode').textContent = code;
   show('codeRow', !known);
@@ -1768,7 +1898,7 @@ async function openAsTeacher(code, roomPw) {
   if (isOld && !linkingRoom) {
     const user = teacherAccount() || await signInNameless(teacherAuth);
     const uid = user ? user.uid : null;
-    if (await provePassword(config, roomPw, uid)) return uid;
+    if (await provePassword(config, roomPw, uid)) { OWNS_ROOM = false; return uid; }
     formError('That isn’t this room’s password.', 'inRoomPw');
     return;
   }
@@ -1788,6 +1918,7 @@ async function openAsTeacher(code, roomPw) {
     formError('That room code belongs to another teacher. Choose a different code, or check that you signed in with the right account.');
     return;
   }
+  OWNS_ROOM = true;
   return uid;
 }
 
@@ -1837,9 +1968,9 @@ async function joinRoom() {
 // After a refresh, go back into the room this tab was in. The database still checks
 // who this is, so all that is remembered here is where they were.
 async function returnToRoom({ code, name, teacher }) {
-  $('joinForm').hidden = true;
   $('returning').hidden = false;
   $('returning').textContent = `Going back to room ${code}…`;
+  renderLanding();
   let ok = false, uid = null;
   try {
     if (teacher) {
@@ -1847,14 +1978,15 @@ async function returnToRoom({ code, name, teacher }) {
       const room = user && await lookUpRoom(teacherApp.database(), code);
       uid = user && user.uid;
       ok = !!user && (room.kind === 'old' || room.owner === uid);
+      OWNS_ROOM = ok && room.owner === uid;
     } else {
       const user = await signInNameless(studentAuth);
       uid = user ? user.uid : null;
       ok = (await lookUpRoom(studentApp.database(), code)).kind !== 'new';
     }
   } catch (e) { formError(signInError(e)); }
-  $('joinForm').hidden = false;
   $('returning').hidden = true;
+  renderLanding();
   if (ok) enterRoom({ code, name, teacher, uid });
   else {
     sessionStorage.removeItem('closereader_session');
@@ -1919,6 +2051,7 @@ function subscribeRoom() {
     renderSyncStatus();
     const wasFirst = first;
     first = false;
+    if (IS_TEACHER) rememberRoom(data && data.title);
     if (!data || !data.rawText) {
       setTitle(IS_TEACHER ? 'No reading yet' : 'Waiting for your teacher', '');
       renderReading();
@@ -3656,7 +3789,7 @@ function exitRoom() {
   clearTimeout(epCheckTimer);
   const wasTeacher = IS_TEACHER;
   if (wasTeacher) teacherAuth.signOut();
-  ROOM_ID = null; MY_ID = null; MY_UID = null; MY_NAME = null; IS_TEACHER = false;
+  ROOM_ID = null; MY_ID = null; MY_UID = null; MY_NAME = null; IS_TEACHER = false; OWNS_ROOM = false; listedTitle = null; otherRoom = false;
   published = null; currentText = ''; words = []; wordEls = [];
   currentTags = []; allAnnotations = {}; shownNotes = []; replies = new Map();
   people = null; spotlight = null; spotWaiting = false; notesLoaded = false;
