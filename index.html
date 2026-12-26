@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Close Reader</title>
-<meta name="description" content="Put a text on the board and in every student’s hands. They mark the words that stand out and say why, and their notes gather beside the lines.">
+<meta name="description" content="Put a text on the board and in every student’s hands. They mark the words that stand out and say why, and their notes gather beside the text.">
 <meta property="og:title" content="Close Reader: see what your class notices">
-<meta property="og:description" content="Read a text together. Students mark the words that stand out and say why, and their notes gather beside the lines.">
+<meta property="og:description" content="Read a text together. Students mark the words that stand out and say why, and their notes gather beside the text.">
 <meta property="og:image" content="https://close-reader.dogan-arslanoglu.workers.dev/img/board.webp">
 <meta name="twitter:card" content="summary_large_image">
 <script>
@@ -120,6 +120,11 @@
   .switch button { flex: 1; min-width: 0; min-height: 48px; padding: 0 4px; border-radius: calc(var(--r) - 3px); font-weight: 600; }
   .switch button[aria-pressed="true"] { background: var(--panel); }
 
+  /* ── Line breaks: no single words left on a last line, and even edges where a paragraph
+     is short. Set with Good Rag. The reading and the notes are left alone. */
+  p, dd, .start li, #changesPage li { text-wrap: pretty; }
+  .even, #changesPage .even { text-wrap: balance; }
+
   /* ── The front pages: home, signing in, joining ────────────────────────────────
      Always in the soft template, whichever one the last room used. */
   #front { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); }
@@ -178,7 +183,6 @@
   .desk-head > div { min-width: 0; overflow-wrap: anywhere; }
   .desk-head p { margin-top: 6px; font-size: 17px; }
   #front .desk-main h2 { font-size: 24px; line-height: 1.25; }
-  .desk-main p { text-wrap: pretty; }
   #deskProblem { margin-bottom: 20px; }
   .card { padding: 24px; border-radius: 22px; background: var(--panel); }
   .desk-form { display: grid; gap: 22px; max-width: 520px; }
@@ -269,8 +273,7 @@
   #home h1 { font-size: clamp(42px, 5.1vw, 68px); line-height: 1.04; }
   #home h2 { font-size: clamp(30px, 3.1vw, 42px); line-height: 1.14; }
   #home h3 { font-size: 20px; line-height: 1.3; font-weight: 600; }
-  #home p { text-wrap: pretty; }
-  .noticed { display: inline-block; line-height: .98; padding: 0 .09em; margin: 0 -.09em; border-radius: .14em; background: #ECE3F3; box-shadow: inset 0 -.05em 0 #9A7BB1; } /* as the app marks “Surprising” */
+  .noticed { display: inline-block; line-height: .98; padding: 0 .09em; margin: 0 -.09em; border-radius: .14em; background: #DDCBEA; box-shadow: inset 0 -.05em 0 #9A7BB1; } /* as the app marks “Surprising” */
   .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; padding-top: clamp(16px, 3vw, 44px); padding-bottom: clamp(56px, 8vw, 112px); align-items: center; }
   .hero .lead { margin-top: 20px; font-size: clamp(18px, 1.5vw, 20px); max-width: 34em; }
   .hero .btn.main { min-height: 54px; margin-top: 26px; font-size: 17px; }
@@ -339,6 +342,7 @@
   .bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 6px 10px 2px 20px; }
   .bar .room-name { color: var(--mid); }
   .bar .room-name strong { color: var(--ink); letter-spacing: .05em; }
+  .bar .where, .pair { display: contents; }
   .bar .tools { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
   .bar .btn { min-height: 44px; padding: 0 9px; min-width: 44px; }
   .bar .btn.soft { padding: 0 1.1em; min-width: 6em; }
@@ -368,8 +372,8 @@
   #room[data-letters="easy"] { --read: Lexend, Verdana, sans-serif; }
   #room[data-spacing="wide"] #phrases { line-height: 2; letter-spacing: .03em; word-spacing: .14em; }
 
-  .question { margin: 0 0 14px; font-size: 18px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
-  #questionBar { flex: none; margin: 0; padding: 6px 20px 8px; text-align: left; max-height: 30%; overflow-y: auto; }
+  .question { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--r); background: var(--btn); color: #fff; font-size: 18px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+  #questionBar { flex: none; margin: 4px 12px; text-align: left; max-height: 30%; overflow-y: auto; }
   #text { white-space: pre-wrap; overflow-wrap: break-word; }
   .para-gap { display: block; height: .6em; }
   .word { cursor: pointer; border-radius: 3px; }
@@ -393,12 +397,6 @@
   .mark.saying { background: var(--fill); }
   .mark.saying.now { background: var(--pick); }
 
-  /* how many students marked a passage, beside it on wide screens */
-  #labels { display: none; }
-  .label { position: absolute; left: 0; max-width: 100%; display: flex; gap: .5em; font-weight: 500; line-height: 1.5; white-space: nowrap; color: var(--c); }
-  .label b { min-width: 1.3em; font-weight: 700; }
-  .label span { overflow: hidden; text-overflow: ellipsis; }
-
   /* ── Notes on a passage, and writing one ───────────────────────────────────── */
   #sheet {
     flex: none; position: relative; z-index: 2;
@@ -409,13 +407,13 @@
   .sheet-head { display: flex; align-items: flex-start; gap: 12px; }
   .sheet-head > div:first-child { flex: 1; min-width: 0; }
   #sheetQuote { font: 500 19px/1.35 var(--read); max-height: 4.05em; overflow-y: auto; overflow-wrap: anywhere; }
-  #sheetCounts { display: flex; flex-wrap: wrap; gap: 0 1em; margin-top: 4px; font-size: 16px; font-weight: 600; }
+  #sheetCounts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 15px; font-weight: 600; }
+  .chip { display: inline-block; padding: .16em .7em; border-radius: 99px; background: var(--wash); color: var(--c); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
   .icon { flex: none; width: 44px; height: 44px; margin: -8px -10px 0 0; display: grid; place-items: center; }
   #notesHere { list-style: none; display: grid; gap: 12px; margin: 12px 0 14px; }
   .note { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
-  .note .who { display: block; font-weight: 600; }
-  .note .tags { font-weight: 600; }
-  .note .tags span + span::before { content: ', '; color: var(--mid); }
+  .note .who { margin-left: .25em; font-size: .92em; font-weight: 600; color: var(--mid); }
+  .note .tags { font-size: .85em; }
   .note .text { white-space: pre-wrap; }
   .note .acts, .replies .acts { display: inline-flex; gap: 6px; margin-left: 2px; }
   .note .acts button, .replies .acts button { padding: 8px 5px; margin: -8px 0; font-size: .92em; font-weight: 600; color: var(--mid); text-decoration: underline; text-underline-offset: .2em; }
@@ -431,15 +429,18 @@
   .head-tools { flex: none; display: flex; align-items: center; margin: -8px -10px 0 0; }
   .head-tools .icon { margin: 0; }
   #spotBtn { min-height: 44px; padding: 0 12px; }
+  .form-label { display: none; }
   #replyForm { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
   .wide-row { display: flex; flex-direction: column; gap: 8px; position: sticky; bottom: 0; padding-top: 6px; background: var(--panel); box-shadow: 0 20px var(--panel); }
 
   #noteForm { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
   #tagButtons { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
   .tag { min-height: 48px; padding: 4px 8px; border-radius: var(--r); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; background: var(--wash); color: var(--c); }
-  [data-look="crisp"] .tag { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
-  #noteForm .tag[aria-pressed="true"] { background: var(--c); color: #fff; }
+  #noteForm .tag[aria-pressed="true"] { background: var(--open); box-shadow: 0 0 0 max(2px, .14vw) var(--c); }
   .form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wide-only { display: none; }
+  /* on phones there is only the sheet; the rest of the notes are under “My notes” */
+  #side, #sideList { display: contents; }
   .form-actions .main { flex: 1; min-height: 52px; font-size: 17px; }
 
   /* ── Menu and the list of all notes ────────────────────────────────────────── */
@@ -567,60 +568,142 @@
   .library li > div { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
   .library li strong { display: block; font: 500 21px/1.3 var(--read); }
 
-  /* ── Wide screens: a student's laptop ──────────────────────────────────────── */
+  /* ── Wide screens: the reading on the left, and the notes in their own section ── */
   @media (min-width: 900px) {
-    .bar { padding: 8px 24px 4px 32px; }
-    .bar .btn { min-height: 48px; padding: 0 14px; }
-    #reading { padding: 10px 32px 60px; }
-    .page { display: grid; grid-template-columns: minmax(0, 860px) 170px; gap: 0 36px; justify-content: center; }
-    .reading-head { grid-area: 1 / 1; }
-    #phrases { grid-area: 2 / 1; }
+    .wide-only { display: inline-flex; }
+    #room {
+      --gap: 14px; --side: clamp(340px, 34vw, 500px); --card: 22px; --inset: 32px; --note: 18px;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: repeat(4, auto) minmax(0, 1fr) repeat(4, auto);
+    }
+    #room[data-screen="reading"] { background: var(--fill); }
+    #room > * { grid-column: 1 / -1; }
+    #bar { grid-row: 1; } #offlineHint { grid-row: 2; } #privateHint { grid-row: 3; }
+    #room > .screen { grid-row: 5; }
+    #room > #questionBar, #room > #reading, #hint, #keyboardHelp, #speaker, #notice { grid-column: 1; }
+    #questionBar { grid-row: 4; } #hint { grid-row: 6; } #keyboardHelp { grid-row: 7; } #speaker { grid-row: 8; } #notice { grid-row: 9; }
+    #room:not([data-screen="reading"]) > #notice { grid-column: 1 / -1; }
+    #hint, #speaker, #notice { justify-self: center; }
+    [data-screen="reading"] > .bar .btn.soft, .side-head .btn.soft { background: var(--panel); }
+    [data-screen="reading"] > :is(#hint, #speaker, #notice, #keyboardHelp) { background: var(--panel); }
+
+    /* the bar has the same two columns, and the same edges, as what is under it */
+    .bar { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--side) + 2 * var(--gap)); gap: 0; padding: var(--gap) 0; }
+    #room[data-notes="off"] .bar { grid-template-columns: minmax(0, 1fr) auto; }
+    .bar .where { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; padding: 0 var(--inset) 0 calc(var(--gap) + var(--inset)); }
+    .bar .room-name { margin-right: auto; }
+    .bar .tools { margin: 0; flex-wrap: nowrap; gap: 8px; padding: 0 var(--gap); }
+    .bar .btn { min-height: 48px; padding: 0 14px; white-space: nowrap; }
+    .bar .btn.soft { min-width: 48px; gap: .5em; }
+    .bar svg { flex: none; width: 1.2em; height: 1.2em; }
+    .bar .back, #fullBtn[data-on] .go { display: none; }
+    #fullBtn[data-on] .back { display: inline; }
+    body:not(.teacher) #fullBtn span { display: none; }
+    body:not(.teacher) #fullBtn { background: none; }
+    .pair { display: inline-flex; margin-right: auto; border-radius: var(--r); background: var(--panel); }
+    .pair .btn { min-width: 52px; }
+    #questionBar { max-height: 26vh; margin: 0 0 0 var(--gap); padding: 14px var(--inset); border-radius: var(--card) var(--card) 0 0; }
+    #questionBar[hidden] + #reading, body:not(.teacher) #reading { grid-row: 4 / 6; }
+    #reading { margin: 0 0 var(--gap) var(--gap); padding: 28px var(--inset) 60px; border-radius: var(--card); background: var(--panel); }
+    #room[data-notes="off"] > :is(#questionBar, #reading) { margin-right: var(--gap); }
+    body.teacher #questionBar:not([hidden]) + #reading { border-radius: 0 0 var(--card) var(--card); }
+    .page { max-width: 860px; margin: 0 auto; }
     .reading-title { font-size: 34px; }
     .reading-source { margin-bottom: 18px; }
-    #labels { display: block; grid-area: 2 / 2; position: relative; }
-    .label { cursor: pointer; }
-    #sheet { max-height: 52%; padding: 20px max(32px, calc((100vw - 1066px) / 2)) 20px; }
-    #privateHint { width: fit-content; margin-left: max(32px, calc((100vw - 1066px) / 2)); }
-    #notesHere { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 36px; }
-    .wide-row { flex-direction: row-reverse; justify-content: flex-end; flex-wrap: wrap; }
+
+    /* every passage with notes, and the open one's notes in its place */
+    #side { grid-area: 4 / 2 / -1; width: calc(var(--side) + 2 * var(--gap)); min-height: 0; display: grid; grid-template-rows: subgrid; font-size: 17px; line-height: 1.4; }
+    /* level with the question, so the first passage starts level with the text */
+    .side-head { grid-row: 1; display: flex; align-items: center; gap: 8px; min-height: 48px; margin: 0 var(--gap); padding: 0 0 10px var(--note); }
+    body.teacher #questionBar:not([hidden]) ~ #side .side-head { padding-bottom: 0; }
+    .side-head > div { flex: 1; min-width: 0; }
+    .side-head h2 { font-size: 1.25em; font-weight: 600; line-height: 1.2; }
+    .side-head p { font-size: .92em; white-space: nowrap; }
+    .side-head .btn { flex: none; gap: .5em; padding: 0 1em; }
+    #hideNotesBtn { width: 48px; padding: 0; }
+    #hideNotesBtn svg { width: 1.4em; height: 1.4em; }
+    .side-head svg { flex: none; width: 1.15em; height: 1.15em; }
+    #sideList { grid-row: 2 / -1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 var(--gap) var(--gap); }
+    #sideList > * { flex: none; }
+    .passages { list-style: none; display: grid; gap: 10px; }
+    .passages:empty { display: none; }
+    .passages button { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; width: 100%; min-height: 56px; padding: 10px var(--note); border-radius: var(--card); background: var(--panel); text-align: left; }
+    .passages button:hover .words { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+    .passages .words { min-width: 0; font: 500 1.12em/1.3 var(--read); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .passages .chips { flex: none; max-width: 50%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: .88em; }
+    #sideEmpty { padding: 6px var(--note); }
+    #side[data-mode="write"] :is(.side-head, .passages), #side[data-mode="reply"] :is(.side-head, .passages) { display: none; }
+    #side:is([data-mode="write"], [data-mode="reply"]) #sideList { grid-row: 1 / -1; }
+
+    #sheet { max-height: none; overflow: visible; padding: 16px var(--note) 18px; border-radius: var(--card); box-shadow: inset 0 0 0 max(2px, .14vw) var(--btn); }
+    #side:not([data-mode="notes"]) #sheet { box-shadow: none; }
+    .sheet-head { flex-wrap: wrap; gap: 10px 0; }
+    .sheet-head > div:first-child { flex: 1 1 calc(100% - max(104px, 5.6em)); }
+    .head-tools { display: contents; }
+    .icon { margin: -8px 0 0; }
+    #closeBtn { margin-right: -10px; }
+    #spotBtn { order: 1; background: var(--fill); }
+    #sheetQuote { font-size: 1.2em; max-height: 6.8em; }
+    #sheetCounts { font-size: .88em; }
+    #notesHere { gap: 0; margin: 8px 0 14px; }
+    #notesHere > li { padding: 10px 0; font-size: 1.06em; }
+    #notesHere > li + li { border-top: 1px solid var(--rule); }
+    .wide-row { position: static; padding: 0; box-shadow: none; }
+    #noteForm { gap: 18px; }
+    #noteForm .form-label { display: block; margin-bottom: -8px; font-weight: 600; }
+    #tagButtons { grid-template-columns: 1fr 1fr; gap: 10px; }
+    #tagButtons .tag { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 6px 14px; text-align: left; font-size: 1.06em; }
+    #noteForm .tag[aria-pressed="true"]::after { content: ''; flex: none; width: .38em; height: .75em; margin: -.2em .2em 0 0; border: solid; border-width: 0 .15em .15em 0; transform: rotate(45deg); }
+    #noteForm textarea { min-height: 110px; font-size: 1.06em; }
+    #notesPanel { width: var(--side); right: var(--gap); bottom: var(--gap); }
+
     .summary .grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-    #noteForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 32px; }
-    #noteForm .field textarea { height: 100%; min-height: 106px; }
-    .form-actions { grid-column: 1 / -1; }
-    .form-actions .main { flex: 0 1 280px; }
+    /* what can be done to a note shows over the end of its last line, so it takes no room */
     @media (hover: hover) {
-      .note .acts, .replies .acts { opacity: 0; }
+      .note, .replies li { position: relative; }
+      .note .acts, .replies .acts { position: absolute; right: 0; bottom: 2px; padding-left: 10px; background: var(--panel); opacity: 0; }
+      .note .acts button, .replies .acts button { margin: 0; padding: 4px 6px; }
+      .note:has(.replies) .acts:not(.replies .acts) { position: static; }
       .note:hover .acts, .note:focus-within .acts { opacity: 1; }
     }
 
     /* The teacher's screen, which is projected. Sizes follow the width of the screen,
        so the words fall on the same lines on a laptop and on the TV it's shown on. */
-    body.teacher .bar { padding: max(6px, .5vw) 2vw max(4px, .3vw) 3vw; gap: 4px 1.4vw; font-size: max(16px, 1.15vw); }
-    body.teacher #barTitle { font-size: max(17px, 1.3vw); }
-    body.teacher #questionBar { padding: .1vw 5vw .7vw 3vw; font-size: max(20px, 1.9vw); }
-    body.teacher .room-name { margin-right: .8vw; }
+    body.teacher #room { --gap: 1.2vw; --side: max(330px, 34vw); --card: max(18px, 1.15vw); --inset: 2.2vw; --note: 1.1vw; }
+    body.teacher .bar { padding: max(8px, .8vw) 0; font-size: max(16px, 1.15vw); }
+    body.teacher .bar .where { gap: 4px 1.2vw; }
+    body.teacher .bar :is(.btn, .pair) { min-height: max(48px, 2.9vw); }
+    body.teacher .bar .tools { gap: max(8px, .6vw); }
+    body.teacher #barTitle { flex: 1 1 9em; font-size: max(17px, 1.3vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.teacher #questionBar { min-height: max(68px, 4.4vw); padding: 1vw var(--inset); font-size: max(19px, 1.65vw); }
+    body.teacher .room-name { margin: 0; }
     body.teacher .room-name strong { font-size: 1.35em; }
-    body.teacher #reading { padding: .9vw 0 4vw 3vw; scrollbar-gutter: stable; }
-    body.teacher .page { grid-template-columns: 81vw minmax(0, 1fr); gap: 0 2vw; justify-content: start; }
+    body.teacher #reading { padding: 1.6vw var(--inset) 4vw; }
+    body.teacher .page { max-width: none; }
     body.teacher .reading-head { display: none; }
-    body.teacher #phrases { line-height: 1.5; font-optical-sizing: none; font-variation-settings: 'opsz' 18; }
-    body.teacher .label { font-size: 1.4vw; }
-    body.teacher #sheet { max-height: 45%; padding: 1.2vw 2vw 20px 3vw; font-size: max(17px, 1.6vw); }
-    body.teacher #sheetCounts { font-size: 1.05em; }
-    body.teacher .icon { width: 2.6em; height: 2.6em; }
-    body.teacher .icon svg { width: 1.2em; height: 1.2em; }
-    body.teacher .wide-row { flex-direction: row; justify-content: flex-start; }
-    body.teacher #moreBtn[hidden] + #writeBtn { margin-left: -1.1em; }
+    body.teacher #phrases { line-height: 1.55; font-optical-sizing: none; font-variation-settings: 'opsz' 18; }
+    body.teacher #side { font-size: max(17px, 1.4vw); }
+    body.teacher #hideNotesBtn { width: max(48px, 2.9vw); }
+    body.teacher .side-head .btn { font-size: max(16px, 1.1vw); }
+    body.teacher #sideList, body.teacher .passages { gap: max(8px, .7vw); }
+    body.teacher .passages button { min-height: max(52px, 3.4vw); padding: .6vw var(--note); }
+    body.teacher #sheet { padding: 1vw var(--note) 1.2vw; }
+    body.teacher #notesHere { margin: .5vw 0 1vw; }
+    body.teacher #notesHere > li { padding: .65vw 0; }
+    body.teacher .icon { width: max(44px, 2.4em); height: max(44px, 2.4em); }
+    body.teacher .icon svg { width: 1.1em; height: 1.1em; }
+    body.teacher #tagButtons { gap: max(10px, .7vw); }
+    body.teacher #tagButtons .tag { min-height: max(48px, 3.4vw); padding: .3vw 1vw; }
+    body.teacher .form-actions .btn { font-size: 1em; }
+    body.teacher #noteForm textarea { min-height: 8vw; padding: .8vw 1vw; }
     body.teacher .filters select { font-size: .85em; }
     body.teacher .invite > .between { font-size: max(16px, 1.15vw); }
-    body.teacher #sheet[data-mode="notes"] #sheetQuote { display: none; } /* it's open on the text above */
-    body.teacher #notesHere { grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 1.2vw 3vw; margin: .7vw 0 .4vw; }
-    body.teacher .panel { right: 2vw; width: max(340px, 25vw); padding: 1.3vw 1.7vw; font-size: max(16px, 1.45vw); }
-    body.teacher #notesPanel { width: max(360px, 31vw); bottom: 1.5vw; }
+    @media (max-width: 1199px) { body.teacher :is(#fullBtn, #sideCount) span { display: none; } }
+    body.teacher .panel { right: 1.2vw; width: max(340px, 25vw); padding: 1.3vw 1.7vw; font-size: max(16px, 1.45vw); }
+    body.teacher #notesPanel { width: var(--side); }
     body.teacher #menu > button, body.teacher #menu .check { min-height: max(40px, 2.7vw); }
     body.teacher .panel textarea { font-size: 1em; }
-    body.teacher .panel .stack .btn, body.teacher .wide-row .btn, body.teacher #spotBtn { min-height: max(48px, 2.9vw); }
-    body.teacher .note .who { font-size: .8em; }
+    body.teacher .panel .stack .btn, body.teacher #side .btn { min-height: max(48px, 2.9vw); }
   }
 
   @media (max-width: 899px) {
@@ -652,7 +735,7 @@
   <section class="wrap hero">
     <div>
       <h1 id="homeTitle" tabindex="-1">See what your class <span class="noticed">notices</span></h1>
-      <p class="lead">Put a text on the board and in every student’s hands. They mark the words that stand out and say why, and their notes gather beside the lines as they write.</p>
+      <p class="lead even">Put a&nbsp;text on the&nbsp;board and in every student’s hands. They mark the&nbsp;words that stand out and say why, and their notes gather beside the&nbsp;text as they write.</p>
       <a class="btn main teacher-link" href="#signup">Create a teacher account</a>
       <form class="quick" novalidate onsubmit="event.preventDefault(); quickJoin()">
         <label for="homeCode">Joining a class? Enter the room code</label>
@@ -666,7 +749,7 @@
       </form>
     </div>
     <div class="together">
-      <div class="tv"><img src="img/board.webp" width="1500" height="900" alt="The teacher’s screen. A page of The Tell-Tale Heart fills most of it, with highlighted phrases, and beside the lines are counts such as 8 Disagree and 6 Question."></div>
+      <div class="tv"><img src="img/board.webp" width="1500" height="900" alt="The teacher’s screen. A page of The Tell-Tale Heart with highlighted phrases, and beside it the class’s notes, listed by passage with counts such as Disagree 8 and Question 6."></div>
       <div class="phone"><img src="img/phone-note.webp" width="780" height="1560" alt="A student’s phone. They have picked the words “how healthily, how calmly”, tagged them Disagree and are writing a note."></div>
     </div>
   </section>
@@ -679,10 +762,10 @@
         <p>A poem, a speech, a page of a novel. Line breaks stay where you put them, and you choose the tags students can use.</p></li>
       <li><div class="crop"><img src="img/join.webp" width="1040" height="780" alt="The joining page on a student’s device, with the room code ENG204 and a box for their name." loading="lazy"></div>
         <h3>Share the room code</h3>
-        <p>Students type the code, or scan it from the board, and add their name. It works on phones, tablets and laptops, with nothing to install.</p></li>
-      <li><div class="crop"><img src="img/talk.webp" width="1200" height="900" alt="A poem on the teacher’s screen with counts beside its lines, and the notes on “sweetest in the gale” open along the bottom." loading="lazy"></div>
+        <p class="even">Students type the&nbsp;code, or scan it from the&nbsp;board, and add their name. It works on phones, tablets and laptops, with nothing to install.</p></li>
+      <li><div class="crop"><img src="img/talk.webp" width="1200" height="900" alt="A poem on the teacher’s screen, with the notes on “sweetest in the gale” open beside it." loading="lazy"></div>
         <h3>Talk about what they marked</h3>
-        <p>Counts beside the lines show where the class stopped. Open any passage to read the notes on it together.</p></li>
+        <p class="even" style="letter-spacing:-.008em; word-spacing:-.04em">The list beside the text shows where the class stopped. Open any passage to read the notes on it together.</p></li>
     </ol>
   </div></section>
 
@@ -690,24 +773,24 @@
     <div class="feature">
       <div>
         <h2>Bring everyone to the same line</h2>
-        <p>Press <strong>Show on every screen</strong> and the passage opens on each student’s device, with the notes the class has written about it. Students can answer each other, or press <strong>Me too</strong>.</p>
+        <p style="word-spacing:.04em">Press <strong>Show on every&nbsp;screen</strong> and the&nbsp;passage opens on each&nbsp;student’s device, with the&nbsp;notes the&nbsp;class has written about it. Students can answer each&nbsp;other, or press <strong>Me too</strong>.</p>
       </div>
       <div class="together">
-        <div class="tv"><img src="img/spotlight.webp" width="1500" height="900" alt="The teacher’s screen with one passage outlined and the class’s notes on it along the bottom." loading="lazy"></div>
+        <div class="tv"><img src="img/spotlight.webp" width="1500" height="900" alt="The teacher’s screen with one passage outlined and the class’s notes on it beside the text." loading="lazy"></div>
         <div class="phone"><img src="img/phone-spotlight.webp" width="780" height="1560" alt="A student’s phone showing the same passage, under the words “Your teacher is showing this”." loading="lazy"></div>
       </div>
     </div>
     <div class="feature flip">
       <div>
         <h2>Let them think first</h2>
-        <p>Keep notes private while students write, so the first answer doesn’t become everyone’s answer. When they’re ready, share all the notes at once.</p>
+        <p>Keep notes private while students write, so the&nbsp;first answer doesn’t become everyone’s answer. When they’re ready, share all the notes at once.</p>
       </div>
       <div class="phone"><img src="img/phone-private.webp" width="780" height="1560" alt="A student’s phone with the message “Private for now. Only you and your teacher can see your notes.”" loading="lazy"></div>
     </div>
     <div class="feature">
       <div>
         <h2>Find out where they disagree</h2>
-        <p>The summary has the most marked passages, the tags students used and the lines that split the room. To keep the notes, export them as a PDF or a spreadsheet.</p>
+        <p style="letter-spacing:-.008em">The&nbsp;summary has the&nbsp;most marked passages, the&nbsp;tags students used and the&nbsp;lines that split the&nbsp;room. To keep the&nbsp;notes, export them as a&nbsp;PDF or a&nbsp;spreadsheet.</p>
       </div>
       <div class="tv"><img src="img/summary.webp" width="1500" height="900" alt="The summary of a class’s notes on a Dickinson poem: most marked passages, how often each tag was used, and a line where students both agree and disagree." loading="lazy"></div>
     </div>
@@ -718,9 +801,9 @@
       <div>
         <h2>Easier to read, for whoever needs it</h2>
         <ul class="helps">
-          <li><h3>Read aloud</h3><p>Hear the whole text or one passage, in the device’s own voice.</p></li>
+          <li><h3>Read aloud</h3><p>Hear the&nbsp;whole text or one passage, in the&nbsp;device’s own voice.</p></li>
           <li><h3>Bigger, wider, clearer</h3><p>Each student sets their own text size, spacing and letters. Nobody else’s screen changes.</p></li>
-          <li><h3>No mouse needed</h3><p>Everything works from a keyboard or by touch, with labels for screen readers.</p></li>
+          <li><h3>No mouse needed</h3><p class="even">Everything works from a keyboard or by touch, with labels for screen readers.</p></li>
         </ul>
       </div>
       <div class="phone"><img src="img/phone-options.webp" width="780" height="1560" alt="Reading options on a student’s phone: text size, spacing, letters and a button to read the text aloud." loading="lazy"></div>
@@ -742,13 +825,13 @@
     <h2>Before you start</h2>
     <dl class="answers">
       <div><dt>Do students need an account?</dt>
-        <dd>No. They join with the room code and a name, and a nickname is fine. Only teachers have accounts.</dd></div>
+        <dd>No. They join with the&nbsp;room code and a&nbsp;name, and a&nbsp;nickname is fine. Only teachers have accounts.</dd></div>
       <div><dt>Who can see the notes?</dt>
         <dd>Everyone in the room, unless you keep notes private. Then students see only their own, and you see them all. Anyone with the code can join, so share it only with your class.</dd></div>
       <div><dt>What can we read?</dt>
         <dd>Any text you can paste. Save a reading to your account and you can use it again in your other rooms.</dd></div>
       <div><dt>What about the next class?</dt>
-        <dd>Export the notes if you want to keep them, then start fresh. That clears the notes and leaves the reading in place.</dd></div>
+        <dd>Export the&nbsp;notes if you want to keep them, then start fresh. That clears the&nbsp;notes and leaves the&nbsp;reading in place.</dd></div>
     </dl>
   </div></section>
 
@@ -816,9 +899,9 @@
     <section id="roomsPage" hidden>
       <div id="startHere" hidden>
         <ol class="start">
-          <li><img src="img/room.webp" width="1200" height="900" alt=""><h2>1. Make a room</h2><p>One for each class. It comes with a short code.</p></li>
-          <li><img src="img/paste.webp" width="1200" height="900" alt=""><h2>2. Add a reading</h2><p>Paste any text you like: a poem, a speech, a page of a novel.</p></li>
-          <li><img src="img/join.webp" width="1040" height="780" alt=""><h2>3. Invite your students</h2><p>They type the code on their own devices, with no account. Their notes appear beside the lines.</p></li>
+          <li><img src="img/room.webp" width="1200" height="900" alt=""><h2>1. Make a room</h2><p class="even" style="letter-spacing:-.008em">One for each&nbsp;class. It comes with a&nbsp;short code.</p></li>
+          <li><img src="img/paste.webp" width="1200" height="900" alt=""><h2>2. Add a reading</h2><p>Paste any text you like: a&nbsp;poem, a&nbsp;speech, a&nbsp;page of a&nbsp;novel.</p></li>
+          <li><img src="img/join.webp" width="1040" height="780" alt=""><h2>3. Invite your students</h2><p class="even">They type the code on their own devices, with no account. Their notes appear beside the text.</p></li>
         </ol>
         <div class="row start-go"><a class="btn main" href="#new">Make your first room</a>
           <a class="btn soft" href="#new/sample">Try it with a sample reading</a></div>
@@ -889,11 +972,19 @@
     <section id="changesPage" class="changes" hidden>
       <section>
         <h2>December 26, 2026</h2>
+        <h3>A clearer room screen</h3>
+        <ul>
+          <li>Notes have their own section to the&nbsp;right of the&nbsp;text, with every&nbsp;marked passage listed. Hide it to make the&nbsp;text larger and use the&nbsp;full width.</li>
+          <li>A <strong>Full screen</strong> button puts away the browser’s tabs and address bar.</li>
+          <li>Highlights are stronger, and the&nbsp;question, the&nbsp;text and the&nbsp;notes are easy to tell apart.</li>
+          <li>Tags are larger, in two columns, and you write your note beside the text.</li>
+          <li><strong>Export PDF</strong> is at the&nbsp;top of the&nbsp;notes. It numbers each&nbsp;highlight and lists the&nbsp;notes under the&nbsp;same numbers.</li>
+        </ul>
         <h3>Your own pages</h3>
         <ul>
           <li>Signing in opens your rooms, with a menu for saved readings and your account.</li>
           <li>New teachers get three steps to a first class, and a sample reading to try.</li>
-          <li>Each room has a page with its students, how many notes they’ve written, and the code to join.</li>
+          <li>Each room has a&nbsp;page with its students, how many notes they’ve written, and the&nbsp;code to join.</li>
           <li>Rooms can have a class name, and can be archived.</li>
           <li>Leaving a room keeps you signed in.</li>
         </ul>
@@ -907,7 +998,7 @@
         </ul>
         <h3>Reading and notes</h3>
         <ul>
-          <li>Read aloud, wider spacing and easy-to-read letters.</li>
+          <li class="even">Read aloud, wider spacing and easy-to-read letters.</li>
           <li>Click any highlight to see every note on those words.</li>
           <li>Select words with a finger, a pen or the keyboard.</li>
           <li>Students can delete their own notes.</li>
@@ -961,7 +1052,7 @@
       <input type="text" id="inCode" maxlength="8" autocomplete="off"
         oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,''); checkRoomSoon()">
     </label>
-    <p id="teacherHint" hidden></p>
+    <p class="even" id="teacherHint" hidden></p>
 
     <label class="field">Your name
       <input type="text" id="inName" maxlength="80" placeholder="First name or nickname" autocomplete="off">
@@ -993,14 +1084,18 @@
 <main id="room" hidden>
 
   <div class="bar" id="bar">
-    <h1 id="barTitle" class="for-teachers" tabindex="-1"></h1>
-    <span class="for-teachers" id="privateBadge" hidden></span>
-    <span class="room-name"><span class="for-teachers">Room </span><strong id="barCode"></strong></span>
-    <div class="tools">
+    <!-- on wide screens these sit above the reading, and the tools above the notes -->
+    <div class="where">
+      <h1 id="barTitle" class="for-teachers" tabindex="-1"></h1>
+      <span class="for-teachers" id="privateBadge" hidden></span>
       <span id="sync" hidden></span>
       <button class="btn soft for-teachers" id="spotChip" onclick="stopSpotlight()" hidden>Stop showing on every screen</button>
-      <button class="btn for-teachers" aria-label="A− smaller text" onclick="changeSize(-1)">A−</button>
-      <button class="btn larger for-teachers" aria-label="A+ larger text" onclick="changeSize(1)">A+</button>
+      <span class="room-name"><span class="for-teachers">Room </span><strong id="barCode"></strong></span>
+    </div>
+    <div class="tools">
+      <span class="pair for-teachers" role="group" aria-label="Text size"><button class="btn" aria-label="A− smaller text" onclick="changeSize(-1)">A−</button><button class="btn larger" aria-label="A+ larger text" onclick="changeSize(1)">A+</button></span>
+      <button class="btn soft wide-only" id="sideBtn" onclick="toggleSide()" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M12.5 3.5v13"/></svg><span>Show notes</span></button>
+      <button class="btn soft wide-only" id="fullBtn" onclick="toggleFullScreen()" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="go" d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/><path class="back" d="M7.5 3.5v4h-4M16.5 7.5h-4v-4M12.5 16.5v-4h4M3.5 12.5h4v4"/></svg><span>Full screen</span></button>
       <button class="btn larger for-students" id="viewBtn" aria-label="Aa reading options" aria-expanded="false" aria-controls="viewPanel" onclick="togglePanel('viewPanel')">Aa</button>
       <button class="btn for-students" id="notesBtn" aria-expanded="false" aria-controls="notesPanel" onclick="togglePanel('notesPanel')">My notes</button>
       <button class="btn for-students" onclick="exitRoom()">Exit</button>
@@ -1024,7 +1119,6 @@
         <div id="marks" aria-hidden="true"></div><div id="picking" aria-hidden="true"></div><div id="saying" aria-hidden="true"></div>
         <div id="text"></div>
       </div>
-      <div id="labels" aria-hidden="true"></div>
     </div>
   </div>
 
@@ -1142,6 +1236,17 @@
   </div>
   <div id="notice" role="status" hidden><span id="noticeText"></span><button id="noticeBtn" hidden></button></div>
 
+  <!-- the notes: every passage, with the open one's notes or the form in its place.
+       On phones there is only #sheet, along the bottom. -->
+  <div id="side" role="region" aria-label="Notes">
+  <div class="side-head wide-only">
+    <div><h2>Notes</h2><p class="muted" id="sideCount"></p></div>
+    <button class="btn soft for-teachers" id="sidePdfBtn" onclick="exportPDF()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v9M6.5 8.8 10 12.3l3.5-3.5M4 16.5h12"/></svg>Export PDF</button>
+    <button class="btn soft" id="hideNotesBtn" aria-label="Hide notes" title="Hide notes" onclick="toggleSide()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M12.5 3.5v13M6 7.5l2.5 2.5L6 12.5"/></svg></button>
+  </div>
+  <div id="sideList">
+  <p class="muted wide-only" id="sideEmpty" hidden></p>
+  <ul class="passages wide-only" id="passagesBefore"></ul>
   <!-- notes on the selected words, and the form to add one -->
   <section id="sheet" aria-label="Notes on this passage" hidden>
     <div class="sheet-head">
@@ -1155,12 +1260,12 @@
     <div id="notesPart">
       <ul id="notesHere"></ul>
       <div class="wide-row">
-        <button class="btn soft" id="moreBtn" onclick="showAllHere()" hidden></button>
         <button class="btn main" id="writeBtn" onclick="openForm(event.detail === 0)">Add your note</button>
       </div>
     </div>
     <form id="noteForm" onsubmit="event.preventDefault(); saveAnnotation()">
-      <div id="tagButtons" role="group" aria-label="Tags"></div>
+      <p class="form-label" aria-hidden="true">What kind of note is it?</p>
+      <div id="tagButtons" role="group" aria-label="What kind of note is it?"></div>
       <label class="field">Your note (optional)<textarea id="annNote" rows="3" maxlength="5000"></textarea></label>
       <div class="form-actions">
         <button type="submit" class="btn main" id="saveBtn">Save note</button>
@@ -1176,6 +1281,9 @@
       </div>
     </form>
   </section>
+  <ul class="passages wide-only" id="passagesAfter"></ul>
+  </div>
+  </div>
 
   <!-- menu (teacher) -->
   <div class="panel for-teachers" id="menu" role="group" aria-label="Menu" hidden>
@@ -1214,7 +1322,7 @@
   <section class="panel for-teachers" id="exportPanel" aria-labelledby="exportHeading" hidden>
     <div class="panel-head"><h2 id="exportHeading" tabindex="-1">Export</h2><button class="btn" onclick="togglePanel(null)">Close</button></div>
     <div class="stack">
-      <button class="btn soft" id="exportPdfBtn" onclick="exportPDF()">PDF to print</button>
+      <button class="btn soft" id="exportPdfBtn" onclick="exportPDF()">PDF of the text and notes</button>
       <button class="btn soft" onclick="exportCSV()">Spreadsheet</button>
       <button class="btn soft" onclick="exportData()">All data</button>
     </div>
@@ -1352,7 +1460,7 @@ let cameFrom        = null; // the note in the list that led to the open passage
 
 // writing notes
 let selectedAnnTags = new Set();
-let allHere         = false; // every note on the passage is listed, not only the first few
+let sideOff         = localStorage.getItem('closereader_notesoff') === 'yes'; // the notes section is put away, on a wide screen
 let replyingTo      = null;  // noteId() of the note being answered
 let replyDrafts     = {};    // answers not sent yet, by noteId()
 let drafts          = {};    // notes not saved yet, by passage: { text, tags, note }
@@ -1384,24 +1492,24 @@ function epAllTags() { return [...DEFAULT_TAGS, ...epCustomTags]; }
 // For each template: text, underline, highlight, and highlight while it's open
 const TAG_COLORS = {
   soft: {
-    question:    ['#3F6196', '#6485BA', '#E1E9F5', '#C9D9F0'],
-    disagree:    ['#9C4A46', '#BE7069', '#F9E0DB', '#F5CAC3'],
-    important:   ['#7D591D', '#A17831', '#F8EAC9', '#F3DA9F'],
-    surprising:  ['#765090', '#9A7BB1', '#ECE3F3', '#DFCEEA'],
-    confusing:   ['#2A6C66', '#47897F', '#D8EAE5', '#BADDD4'],
-    quotable:    ['#5A5560', '#80798A', '#E6E1E7', '#D3CCD7'],
-    interesting: ['#8F4468', '#B57590', '#F5E0E9', '#EBC8D8'],
-    agree:       ['#50692F', '#768E4F', '#E6EDD6', '#D2DFB5'],
+    question:    ['#324E78', '#6485BA', '#C9D9F0', '#A9C3E8'],
+    disagree:    ['#703532', '#BE7069', '#F5CAC3', '#EDA79C'],
+    important:   ['#694B18', '#A17831', '#F3DA9F', '#E8C265'],
+    surprising:  ['#553A68', '#9A7BB1', '#DDCBEA', '#C6ABDB'],
+    confusing:   ['#20524E', '#47897F', '#BADDD4', '#90C6B9'],
+    quotable:    ['#48444D', '#80798A', '#D8D1DC', '#BBB1C1'],
+    interesting: ['#6D344F', '#B57590', '#EFCBDB', '#DFA8C1'],
+    agree:       ['#405426', '#768E4F', '#D2DFB5', '#B5C987'],
   },
   crisp: {
-    question:    ['#1F4FD8', '#1F4FD8', 'transparent', '#E3EAFC'],
-    disagree:    ['#B3261E', '#B3261E', 'transparent', '#FBE6E4'],
-    important:   ['#8A5200', '#8A5200', 'transparent', '#F8EBD6'],
-    surprising:  ['#6B3FA0', '#6B3FA0', 'transparent', '#EFE7F7'],
-    confusing:   ['#0B6E63', '#0B6E63', 'transparent', '#DDF0ED'],
-    quotable:    ['#17212B', '#17212B', 'transparent', '#E6ECF0'],
-    interesting: ['#A12F73', '#A12F73', 'transparent', '#FBE6F1'],
-    agree:       ['#3F7A12', '#3F7A12', 'transparent', '#E6F1DB'],
+    question:    ['#1C47C2', '#1F4FD8', '#DCE6FC', '#B4C9F8'],
+    disagree:    ['#9A211A', '#B3261E', '#FBDDDA', '#F5B4AE'],
+    important:   ['#794800', '#8A5200', '#F8E3C2', '#EFC586'],
+    surprising:  ['#653B96', '#6B3FA0', '#EADFF5', '#D3BCEA'],
+    confusing:   ['#095F55', '#0B6E63', '#D0EBE6', '#9CD5CB'],
+    quotable:    ['#17212B', '#17212B', '#DFE6EB', '#BBC8D2'],
+    interesting: ['#8A2863', '#A12F73', '#F9DCEB', '#EFB1D2'],
+    agree:       ['#315F0E', '#3F7A12', '#DDEDCD', '#B7D898'],
   }
 };
 const NO_TAG = '#7A7A76'; // grey: its tags are no longer in use
@@ -1427,14 +1535,14 @@ function customColors(hex, inLook) {
   const paper = inLook === 'soft' ? [0xF4, 0xEE, 0xEA] : [0xFB, 0xFC, 0xFC];
   const mixed = (share, from = color) => from.map((v, i) => Math.round(v * share + paper[i] * (1 - share)));
   const css   = rgb => `rgb(${rgb.join(',')})`;
-  const open  = mixed(0.24);
+  const open  = mixed(0.42);
   let ink = color;
   for (let k = 0.96; k > 0 && (luminance(open) + 0.05) / (luminance(ink) + 0.05) < 4.6; k -= 0.04) {
     ink = color.map(v => Math.round(v * k));
   }
   return customColorCache[inLook + hex] = inLook === 'soft'
-    ? [css(ink), css(mixed(0.75, ink)), css(mixed(0.13)), css(open)]
-    : [css(ink), css(ink), 'transparent', css(open)];
+    ? [css(ink), css(mixed(0.75, ink)), css(mixed(0.26)), css(open)]
+    : [css(ink), css(ink), css(mixed(0.16)), css(open)];
 }
 
 function tagStyle(id, inLook) {
@@ -1521,7 +1629,9 @@ let easyLetters = localStorage.getItem('closereader_letters') === 'easy';
 
 function applySize() {
   const sizes = !isWide() ? ['18px', '20.5px', '24px', '29px']
-    : IS_TEACHER          ? ['2.5vw', '2.95vw', '3.35vw', '3.8vw']
+    // without the notes beside it, the text has room to be larger
+    : IS_TEACHER && sideOff ? ['2.5vw', '2.95vw', '3.4vw', '4vw']
+    : IS_TEACHER          ? ['2.05vw', '2.4vw', '2.8vw', '3.3vw']
     :                       ['20px', '23px', '27px', '32px'];
   $('phrases').style.setProperty('--size', sizes[textSize]);
   $('room').dataset.spacing = wideSpacing ? 'wide' : '';
@@ -1559,6 +1669,8 @@ function showScreen(name, focus = true) {
   if (name !== 'reading') stopSpeech();
   SCREENS.forEach(id => { $(id).hidden = id !== name; });
   $('bar').hidden = name !== 'reading';
+  $('room').dataset.screen = name;
+  renderSide();
   $('questionBar').hidden = name !== 'reading' || !question();
   if (name === 'edit') renderEditor();
   if (name === 'summary') renderSummary();
@@ -1770,7 +1882,7 @@ function renderSignIn(creating) {
   $('signinTitle').textContent = creating ? 'Create a teacher account' : 'Sign in';
   $('signinAbout').textContent = signInReason || (creating
     ? 'You’ll use it to open your rooms. Students don’t need one.'
-    : 'For teachers. Students only need a room code.');
+    : 'For teachers. Students only need a\u00a0room code.');
   signInReason = '';
   $('signinBtn').textContent = creating ? 'Create account' : 'Sign in';
   $('signinBtn').disabled = false;
@@ -2935,32 +3047,6 @@ function drawMarks() {
     if (marks[w]) el.setAttribute('aria-describedby', 'hasNotes');
     else if (el.hasAttribute('aria-describedby')) el.removeAttribute('aria-describedby');
   });
-  drawLabels();
-}
-
-// "9 Question" beside the line a passage ends on. Where several end close together,
-// the ones with fewest students make way.
-function drawLabels() {
-  const layer = $('labels');
-  if (marksHidden() || !wordEls.length || !layer.getClientRects().length) { layer.innerHTML = ''; return; }
-  const groups = passages().map(g => ({ ...g, people: countPeople(g.notes) }))
-    .sort((x, y) => y.people - x.people || x.start - y.start);
-  layer.innerHTML = groups.map(g => {
-    const [top] = countTags(g.notes);
-    return `<div class="label" data-start="${g.start}" data-end="${g.end}" style="${tagStyle(top ? top[0] : '')}"><b>${g.people}</b><span>${top ? escHtml(tagLabel(top[0])) : 'Note' }</span></div>`;
-  }).join('');
-  const labels = [...layer.children];
-  if (!labels.length) return;
-  const h = labels[0].getBoundingClientRect().height;
-  const taken = [];
-  labels.forEach((el, i) => {
-    const line = lineBoxes(groups[i].end, groups[i].end)[0];
-    const top = [0, h, 2 * h].map(down => line.top + (line.height - h) / 2 + down)
-      .find(y => !taken.some(t => Math.abs(t - y) < h - 1));
-    if (top === undefined) { el.remove(); return; }
-    taken.push(top);
-    el.style.top = `${top}px`;
-  });
 }
 
 function drawPicking() {
@@ -3005,7 +3091,6 @@ function selectRange(start, end, viaKeyboard = false, notesFirst = false) {
   togglePanel(null, false);
   setActiveRange(start, end);
   setCurrentWord(start);
-  allHere = false;
   loadForm();
 
   // straight to the form if there is nothing else to see here
@@ -3030,6 +3115,11 @@ function setSheet(mode) {
   renderTagButtons();
   renderNotes();
   renderHint();
+  // in the notes section the list scrolls, not the sheet
+  if (isWide()) {
+    const list = $('sideList'), y = $('sheet').offsetTop - list.offsetTop - list.scrollTop;
+    if (mode !== 'notes' || y < 0 || y + $('sheet').offsetHeight > list.clientHeight) list.scrollTop += y - 4;
+  }
 }
 
 function openForm(viaKeyboard) {
@@ -3061,8 +3151,12 @@ function clearSelection() {
   renderHint();
   if (left) warnUnsaved(left);
 
-  // go back to where this passage was opened from: the list of notes, or the reading
-  if (from) {
+  renderSide();
+
+  // go back to where this passage was opened from: a list of notes, or the reading
+  if (from && from.passage) {
+    if (hadFocus) (passageButton(from.passage) || $(sideOff ? 'sideBtn' : 'hideNotesBtn')).focus({ preventScroll: true });
+  } else if (from) {
     togglePanel('notesPanel', false);
     $('allNotesList').scrollTop = from.scroll;
     const i = shownNotes.findIndex(n => n.key === from.key && n.sid === from.sid);
@@ -3260,10 +3354,6 @@ function setupWordEvents() {
     openWord(parseInt(word.dataset.widx, 10), true);
   });
 
-  $('labels').addEventListener('click', e => {
-    const label = e.target.closest('.label');
-    if (label) selectRange(Number(label.dataset.start), Number(label.dataset.end));
-  });
   $('tagButtons').addEventListener('click', e => {
     const tag = e.target.closest('.tag');
     if (tag) toggleAnnTag(tag.dataset.tag);
@@ -3377,6 +3467,7 @@ function renderNotes() {
   $('privateBadge').textContent = notes.length ? `Notes are private, ${notes.length} so far` : 'Notes are private';
   if (activeSelection) renderNotesHere();
   else if (openPanel === 'notesPanel') renderAllNotes(notes);
+  renderSide();
 }
 
 // Every note that touches the selected words, not only exact matches
@@ -3392,28 +3483,97 @@ function renderNotesHere() {
   if (replyingTo) {
     const n = allNotes().find(x => noteId(x) === replyingTo);
     if (!n) { setSheet('notes'); notice('That note has been deleted.'); return; }
-    $('replyingTo').innerHTML = `${namesHidden && !isMyNote(n) ? '' : `<span class="who">${escHtml(shownName(n))}</span>`}<span class="text">${escHtml(n.note || n.tags.map(tagLabel).join(', '))}</span>`;
+    $('replyingTo').innerHTML = `<span class="text">${escHtml(n.note || n.tags.map(tagLabel).join(', '))}</span>${namesHidden && !isMyNote(n) ? '' : ` <span class="who">${escHtml(shownName(n))}</span>`}`;
   }
 
   const counts = countTags(notes);
-  $('sheetCounts').innerHTML = counts.map(([id, n]) =>
-    `<span style="color:${tagColors(id)[0]}">${n} ${escHtml(tagLabel(id))}</span>`).join('') || plural(notes.length, 'note');
-  const few = isWide() && !allHere && notes.length > 3;
-  $('moreBtn').hidden = !few;
-  $('moreBtn').textContent = `${notes.length - 3} more`;
+  $('sheetCounts').innerHTML = counts.map(tagChip).join('') || plural(notes.length, 'note');
   $('writeBtn').textContent = myNoteAt(start, end) ? 'Edit your note' : 'Add your note';
   renderSaveButton();
 
-  drawNotes('notesHere', few ? notes.slice(0, 3) : notes, 'closeBtn', (item, n) => `<li class="note">${
+  // without names, a note that is only a tag adds nothing to the counts above
+  const worthListing = n => !namesHidden || n.note || isMyNote(n) || replies.has(noteId(n));
+  drawNotes('notesHere', notes.filter(worthListing), 'closeBtn', (item, n) => `<li class="note">${
     n.text !== text ? `<span class="muted">On “${escHtml(shorten(n.text))}”</span>` : ''}${item}</li>`,
     counts.length > 1);
+  if (!shownNotes.length) $('notesHere').innerHTML = '<li class="muted">Tags only so far. Nobody has written about it yet.</li>';
 }
 
-function showAllHere() {
-  allHere = true;
-  renderNotesHere();
-  $('sheetCounts').focus({ preventScroll: true });
-  keepInView(activeSelection.start, activeSelection.end);
+// The notes section on wide screens: every passage with notes, in reading order. The
+// open passage's own notes, in #sheet, take its place in the list.
+function renderSide() {
+  const wide = isWide(), sel = activeSelection;
+  $('side').hidden = screen !== 'reading' || (wide && (!words.length || (sideOff && !sel)));
+  $('sideBtn').hidden = !words.length || !sideOff;
+  $('hideNotesBtn').hidden = sideOff;
+  $('room').dataset.notes = $('side').hidden ? 'off' : '';
+  $('side').dataset.mode = sel ? $('sheet').dataset.mode : '';
+  if (!wide || $('side').hidden) { setHtml($('passagesBefore'), ''); setHtml($('passagesAfter'), ''); return; }
+
+  const notes  = allNotes();
+  const groups = marksHidden() ? [] : passages().sort((x, y) => x.start - y.start || x.end - y.end);
+  const who    = countPeople(notes);
+  $('sideCount').innerHTML = !notes.length ? '' : onlyMyNotes() ? `${notes.length} of yours`
+    : `${notes.length}<span> from ${plural(who, 'person').replace('persons', 'people')}</span>`;
+  // one press shouldn't put private notes on the board; it's still under Export in the menu
+  $('sidePdfBtn').hidden = marksHidden() || !notes.length;
+  $('sideEmpty').hidden = !!groups.length || !!sel;
+  $('sideEmpty').textContent = marksHidden() ? 'Notes are private, so they aren’t shown on this screen. To read them yourself, open the menu and choose the list of notes.'
+    : onlyMyNotes() ? 'You haven’t added any notes yet.' : 'No notes yet. They show up here as people write them.';
+
+  // the open passage is the one that covers most of the selected words
+  const overlap = g => sel ? Math.min(g.end, sel.end) - Math.max(g.start, sel.start) + 1 : 0;
+  const open = groups.find(g => sel && g.start === sel.start && g.end === sel.end)
+    || groups.filter(g => overlap(g) > 0).sort((x, y) => overlap(y) - overlap(x))[0];
+  const html = g => `<li><button data-passage="${g.start}-${g.end}" onclick="openPassage(${g.start}, ${g.end}, event.detail === 0)"><span class="words">${
+    escHtml(words.slice(g.start, g.end + 1).join(' '))}</span><span class="chips">${
+    countTags(g.notes).slice(0, 2).map(tagChip).join('') || `<span class="muted">${plural(g.notes.length, 'note')}</span>`}</span></button></li>`;
+  const before = g => !sel || g.start < sel.start || (g.start === sel.start && g.end < sel.end);
+  const rest = groups.filter(g => g !== open);
+
+  const focused = document.activeElement && document.activeElement.dataset.passage;
+  setHtml($('passagesBefore'), rest.filter(before).map(html).join(''));
+  setHtml($('passagesAfter'), rest.filter(g => !before(g)).map(html).join(''));
+  if (focused && document.activeElement === document.body) (passageButton(focused) || $(sideOff ? 'sideBtn' : 'hideNotesBtn')).focus({ preventScroll: true });
+}
+
+function tagChip([id, n]) { return `<span class="chip" style="${tagStyle(id)}">${escHtml(tagLabel(id))}${n ? ` ${n}` : ''}</span>`; }
+function passageButton(id) { return document.querySelector(`[data-passage="${id}"]`); }
+
+function openPassage(start, end, viaKeyboard) {
+  selectRange(start, end, viaKeyboard, true);
+  cameFrom = { passage: `${start}-${end}` };
+}
+
+function toggleSide() {
+  if (activeSelection) clearSelection();
+  sideOff = !sideOff;
+  localStorage.setItem('closereader_notesoff', sideOff ? 'yes' : '');
+
+  // the lines change, so keep the words at the top where they are
+  const box = $('reading'), top = () => box.getBoundingClientRect().top;
+  const first = box.scrollTop ? wordEls.find(el => el.getBoundingClientRect().bottom > top()) : null;
+  const was = first && first.getBoundingClientRect().top - top();
+  renderSide();
+  applySize();
+  if (first) box.scrollTop += first.getBoundingClientRect().top - top() - was;
+
+  $(sideOff ? 'sideBtn' : 'hideNotesBtn').focus({ preventScroll: true });
+  announce(sideOff ? 'Notes are hidden.' : 'Notes are shown.');
+}
+
+// Without the browser's tabs and address bar. Escape leaves it, as does the button.
+function toggleFullScreen() {
+  const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  done.catch(() => notice('This browser didn’t allow full screen.', { problem: true }));
+}
+function renderFullScreen() {
+  const on = !!document.fullscreenElement, name = on ? 'Exit full screen' : 'Full screen';
+  $('fullBtn').hidden = !document.fullscreenEnabled;
+  $('fullBtn').toggleAttribute('data-on', on);
+  $('fullBtn').title = name;
+  $('fullBtn').setAttribute('aria-label', name);
+  $('fullBtn').lastElementChild.textContent = name;
 }
 
 function renderAllNotes(notes) {
@@ -3479,9 +3639,8 @@ function drawNotes(containerId, notes, fallbackId, wrap, withTags) {
 
   container.innerHTML = notes.map((n, i) => {
     const mine = isMyNote(n);
-    const name = namesHidden && !mine ? '' : `<span class="who">${escHtml(shownName(n))}${mine ? ' (you)' : ''}</span>`;
-    const tags = !withTags && n.note ? '' : `<span class="tags">${n.tags.map(id =>
-      `<span style="color:${tagColors(id)[0]}">${escHtml(tagLabel(id))}</span>`).join('')}</span> `;
+    const name = namesHidden && !mine ? '' : ` <span class="who">${escHtml(shownName(n))}${mine ? ' (you)' : ''}</span>`;
+    const tags = !withTags && n.note ? '' : `<span class="tags">${n.tags.map(id => tagChip([id])).join(' ')}</span> `;
     const edit = mine && n.placed ? `<button data-act="edit" data-i="${i}" onclick="editNote(${i}, event.detail === 0)">Edit</button>` : '';
     const del  = mine || IS_TEACHER ? `<button data-act="delete" data-i="${i}" onclick="deleteNote(${i})">Delete</button>` : '';
     const reply = !notesHidden && n.placed ? `<button data-act="reply" data-i="${i}" onclick="startReply(${i}, event.detail === 0)">Reply</button>` : '';
@@ -3495,7 +3654,7 @@ function drawNotes(containerId, notes, fallbackId, wrap, withTags) {
     const talk = `${tooBtn}${IS_TEACHER ? '' : reply}`;
     const answers = writtenReplies(n).map((r, j) => `<li>${namesHidden && !isMyNote(r) ? '<b>Reply:</b>' : `<b>${escHtml(shownName(r))}${isMyNote(r) ? ' (you)' : ''}:</b>`} ${escHtml(r.note)}${
       isMyNote(r) || IS_TEACHER ? ` <span class="acts"><button data-act="reply${j}" data-i="${i}" onclick="deleteReply(${i}, ${j})" aria-label="Delete reply">Delete</button></span>` : ''}</li>`).join('');
-    return wrap(`${name}${tags}${n.note ? `<span class="text">${escHtml(n.note)}</span>` : ''}${
+    return wrap(`${tags}${n.note ? `<span class="text">${escHtml(n.note)}</span>` : ''}${name}${
       acts ? ` <span class="acts">${acts}</span>` : ''}${talk ? `<div class="talk">${talk}</div>` : ''}${
       answers ? `<ul class="replies" aria-label="Replies">${answers}</ul>` : ''}`, n, i);
   }).join('');
@@ -4113,7 +4272,7 @@ function showNames(on, quietly = false) {
   namesHidden = !on;
   localStorage.setItem('closereader_hidenames', on ? '' : '1');
   document.querySelectorAll('.show-names').forEach(el => { el.checked = on; });
-  $('exportPdfBtn').textContent = on ? 'PDF to print' : 'PDF to print, without names';
+  $('exportPdfBtn').textContent = on ? 'PDF of the text and notes' : 'PDF without names';
   renderNotes();
   renderPeople();
   if (!quietly) announce(on ? 'Names are shown.' : 'Names are hidden on this screen.');
@@ -4288,78 +4447,116 @@ function exportCSV() {
 }
 
 // ── Export PDF ────────────────────────────────────────────────────────────────
+// The text with its highlights numbered, then the notes under the same numbers. It
+// opens as a page to print, where the browser offers to save it as a PDF.
 function exportPDF() {
-  // Annotated text HTML
+  const chip = ([id, n]) => {
+    const [ink, , wash] = tagColors(id, 'soft');
+    return `<span class="chip" style="background:${wash};color:${ink}">${escHtml(tagLabel(id))}${n ? ` ${n}` : ''}</span>`;
+  };
+  const groups  = passages().sort((x, y) => x.start - y.start || x.end - y.end);
+  const numbers = {}; // after which word each number goes
+  groups.forEach((g, i) => { (numbers[g.end] = numbers[g.end] || []).push(i + 1); });
+
   const marks = wordMarks(true);
   const textHtml = layoutText(currentText, (word, w) => {
-    if (!marks[w]) return escHtml(word);
+    const after = (numbers[w] || []).map(n => `<b class="num">${n}</b>`).join('');
+    if (!marks[w]) return escHtml(word) + after;
     const [, line, wash] = tagColors(marks[w].tag, 'soft');
-    return `<span style="background:${wash};border-bottom:2px solid ${line}">${escHtml(word)}</span>`;
+    const next = marks[w].joined && marks[w + 1] && marks[w + 1].tag === marks[w].tag && !numbers[w];
+    return `<span class="on${next ? ' joined' : ''}" style="background:${wash};border-color:${line}">${escHtml(word)}</span>${after}`;
   });
 
-  // Notes grouped by the passage they are on, in reading order
-  const listHtml = notes => {
-    const passages = new Map();
-    notes.forEach(n => {
-      const id = `${n.startWidx}-${n.endWidx}-${n.text}`;
-      if (!passages.has(id)) passages.set(id, []);
-      passages.get(id).push(n);
-    });
-    return [...passages.values()].map(group => {
-      const studentItems = group.map(a => {
-        const tags = a.tags.map(id =>
-          `<span style="color:${tagColors(id, 'soft')[0]}">${escHtml(tagLabel(id))}</span>`).join(', ');
-        const note = a.note ? `<p>${escHtml(a.note)}</p>` : '';
-        const too = meToos(a).length ? ` (${meToos(a).length} me too)` : '';
-        const answers = writtenReplies(a).map(r => `<p class="reply">${escHtml(shownName(r))}: ${escHtml(r.note)}</p>`).join('');
-        return `<div class="note"><strong>${escHtml(shownName(a))}</strong> <span class="tags">${tags}</span>${too}${note}${answers}</div>`;
-      }).join('');
-      return `<div class="passage"><h3>${escHtml(group[0].text)}</h3>${studentItems}</div>`;
-    }).join('');
+  // People who wrote something get a line each; those who only chose a tag share one
+  const rows = (notes, quote, manyTags) => {
+    const full = notes.filter(n => n.note || replies.has(noteId(n)));
+    const only = notes.filter(n => !full.includes(n));
+    return full.map(n => {
+      const too = meToos(n).length ? ` <span class="quiet">${meToos(n).length} me too</span>` : '';
+      return `<tr><th scope="row">${escHtml(shownName(n))}</th><td>${
+        n.text !== quote ? `<p class="quiet">On “${escHtml(n.text)}”</p>` : ''}${
+        manyTags || !n.note ? `${n.tags.map(id => chip([id])).join(' ')} ` : ''}${escHtml(n.note || '')}${too}${
+        writtenReplies(n).map(r => `<p class="reply"><b>${escHtml(shownName(r))}:</b> ${escHtml(r.note)}</p>`).join('')}</td></tr>`;
+    }).join('') + (only.length ? `<tr><th scope="row" class="quiet">Tag only</th><td>${only.map(n =>
+      escHtml(shownName(n)) + (manyTags ? ` (${n.tags.map(id => escHtml(tagLabel(id))).join(', ')})` : '')).join(', ')}</td></tr>` : '');
   };
+  const section = (number, quote, notes) => {
+    const tags = countTags(notes);
+    return `<section><h3>${number ? `<b class="num">${number}</b>` : ''}<span class="quote">${escHtml(quote)}</span><span class="chips">${tags.map(chip).join(' ')}</span></h3>
+<table>${rows(notes, quote, tags.length > 1)}</table></section>`;
+  };
+
   const notes   = allNotes();
-  const placed  = notes.filter(n => n.placed);
-  const removed = notes.filter(n => !n.placed);
+  const removed = new Map(); // by the words they were on
+  notes.filter(n => !n.placed).forEach(n => removed.set(n.text, [...(removed.get(n.text) || []), n]));
 
   const title  = $('readingTitle').textContent;
   const source = $('readingSource').textContent;
   const date   = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  const html = `<!DOCTYPE html><html><head>
+  const html = `<!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8">
-<title>${escHtml(title)} — Close Reader</title>
+<title>${escHtml(title)} | Close Reader</title>
 <style>
+  @page{margin:16mm 17mm}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font:14px/1.5 Figtree,'Helvetica Neue',Arial,sans-serif;color:#3A3336;padding:48px;max-width:820px;margin:0 auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  h1,h3,.text{font-family:Georgia,serif}
-  h1{font-size:28px;font-weight:500;line-height:1.2}
-  .meta{color:#6B5F63;margin-bottom:32px}
-  h2{font-size:15px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #DCD0CC}
-  .text{font-size:17px;line-height:1.9;margin-bottom:48px;white-space:pre-wrap}
-  .para-gap{display:block;height:0.8em}
-  .passage{margin-bottom:24px;break-inside:avoid}
-  h3{font-size:16px;font-weight:500;margin-bottom:6px}
-  .note{margin:0 0 8px 16px}.note p{white-space:pre-wrap}
-  .note .reply{margin-left:16px}
-  .tags{font-weight:600}
-  @media print{body{padding:24px}}
+  body{font:15px/1.4 Figtree,'Helvetica Neue',Arial,sans-serif;color:#3A3336;max-width:760px;margin:0 auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @media screen{body{padding:48px 24px}}
+  h1,h2,.quote,.text{font-family:Vollkorn,Georgia,serif}
+  h1{font-size:34px;font-weight:500;line-height:1.15}
+  .top{display:flex;justify-content:space-between;gap:24px;margin-bottom:12px;font-size:13px}
+  .quiet,.top{color:#6B5F63}
+  .question{margin-top:18px;padding:12px 16px;border-radius:12px;background:#E9DFDB;font-size:17px;font-weight:600}
+  .text{margin:20px 0 22px;font-size:19px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+  .para-gap{display:block;height:.6em}
+  .on{border-bottom:2px solid}
+  .joined{padding-right:.26em;margin-right:-.26em}
+  .num{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:20px;height:20px;padding:0 4px;margin:0 2px 0 5px;border-radius:99px;background:#6B4A63;color:#fff;font:700 12px/1 Figtree,Arial,sans-serif;vertical-align:.25em}
+  .chip{display:inline-block;padding:1px 9px;border-radius:99px;font:600 13px/1.45 Figtree,Arial,sans-serif;white-space:nowrap}
+  .totals{display:flex;flex-wrap:wrap;gap:6px;padding-top:14px;border-top:1px solid #DCD0CC}
+  h2{margin:34px 0 4px;font-size:26px;font-weight:500;line-height:1.2;break-after:avoid}
+  section{margin-top:20px}
+  h3{display:flex;align-items:center;gap:10px;font-size:18px;line-height:1.3;break-after:avoid}
+  h3 .num{margin:0;height:24px;min-width:24px;font-size:13px}
+  .quote{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere}
+  h3 .chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:45%}
+  table{width:100%;margin-top:8px;border-collapse:collapse;table-layout:fixed}
+  tr{break-inside:avoid;border-top:1px solid #DCD0CC}
+  th{width:128px;padding:6px 14px 6px 0;font-weight:600;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  td{padding:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .reply{margin:4px 0 0 18px}
 </style>
 </head><body>
+<div class="top"><span>Room ${escHtml(ROOM_ID)}</span><span>${escHtml(date)}</span></div>
 <h1>${escHtml(title)}</h1>
 <p>${escHtml(source)}</p>
-<p class="meta">Room ${escHtml(ROOM_ID)}, ${escHtml(date)}</p>
-${question() ? `<h2>${escHtml(question())}</h2>` : ''}
+${question() ? `<p class="question">${escHtml(question())}</p>` : ''}
 <div class="text">${textHtml}</div>
-<h2>${placed.length ? plural(placed.length, 'note') : 'No notes yet'}</h2>
-${listHtml(placed)}
-${removed.length ? `<h2>${plural(removed.length, 'note')} on words no longer in the reading</h2>${listHtml(removed)}` : ''}
+<div class="totals">${countNotesByTag(notes).map(chip).join('')}</div>
+<h2>${notes.length ? `${plural(notes.length, 'note')} from ${plural(countPeople(notes), 'person').replace('persons', 'people')}` : 'No notes yet'}</h2>
+${groups.map((g, i) => section(i + 1, words.slice(g.start, g.end + 1).join(' '), g.notes)).join('')}
+${removed.size ? `<h2>On words no longer in the reading</h2>${[...removed].map(([quote, list]) => section(0, quote, list)).join('')}` : ''}
 </body></html>`;
 
   const win = window.open('', '_blank');
   if (!win) { notice('Your browser blocked the PDF window. Allow pop-ups for this site and try again.', { problem: true }); return; }
   win.document.write(html);
   win.document.close();
-  win.addEventListener('load', () => win.print());
+  // with the app's own letters if they arrive soon; some school networks block them
+  const letters = win.document.createElement('link');
+  letters.rel = 'stylesheet';
+  letters.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=Vollkorn:wght@400..600&display=swap';
+  const ready = new Promise(done => { letters.onload = letters.onerror = done; }).then(() => {
+    win.document.body.offsetHeight; // so that it asks for the letters it uses
+    return win.document.fonts.ready;
+  });
+  win.document.head.append(letters);
+  Promise.race([ready, new Promise(done => setTimeout(done, 2500))]).then(() => { if (!win.closed) win.print(); });
+}
+
+// [tag id, how many notes have it], in the order of the room's tags
+function countNotesByTag(notes) {
+  return currentTags.map(t => [t.id, notes.filter(n => n.tags.includes(t.id)).length]).filter(([, n]) => n);
 }
 
 // ── Leaving ───────────────────────────────────────────────────────────────────
@@ -4370,6 +4567,8 @@ function exitRoom() {
   } else if (unsaved) {
     if (!confirm(`You have ${unsaved === 1 ? 'a note' : `${unsaved} notes`} you haven’t saved. Leave without saving?`)) return;
   }
+
+  if (document.fullscreenElement) document.exitFullscreen();
 
   // detach Firebase listeners
   db.ref('.info/connected').off();
@@ -4414,7 +4613,7 @@ function exitRoom() {
   document.body.classList.remove('teacher');
   ['privateHint', 'privateBadge', 'hint'].forEach(id => { $(id).hidden = true; });
   ['filterTag', 'filterPerson'].forEach(id => $(id).replaceChildren());
-  $('text').innerHTML = ''; $('marks').innerHTML = ''; $('labels').innerHTML = '';
+  $('text').innerHTML = ''; $('marks').innerHTML = '';
 
   // the next person on this device should type their own details
   ['inName', 'inEmail', 'inPw', 'inRoomPw'].forEach(id => { $(id).value = ''; });
@@ -4479,6 +4678,8 @@ function exitRoom() {
   $('epCustomTag').addEventListener('keydown', e => { if (e.key === 'Enter') addCustomTag(); });
 
   // the highlights are drawn to fit the words, so draw them again when those move
+  renderFullScreen();
+  document.addEventListener('fullscreenchange', renderFullScreen);
   new ResizeObserver(layoutChanged).observe($('text'));
   if (document.fonts) document.fonts.addEventListener('loadingdone', layoutChanged);
   matchMedia('(min-width: 900px)').addEventListener('change', () => { applySize(); if (ROOM_ID) renderNotes(); });

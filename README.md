@@ -8,11 +8,11 @@ Everyone goes to the same URL. The front page introduces the app and has a box f
 
 **Teacher** presses **Sign in**, or **Create a teacher account** the first time, and arrives at their own pages. A new teacher is shown the three steps to a first class, and can try it with a sample reading. **New room** makes a room with a class name and a code (e.g. `HIST101`), which only they can edit. **Rooms** lists every room with its reading and who is there now, and each has its own page with its students, how many notes each has written, the code to join, and an archive for when the class is over. **Saved readings** holds texts to use in any room. Leaving a room comes back here; **Sign out**, or closing the tab, ends it. In a room, everything is in the **Menu**: **Edit reading** to paste text, choose tags and publish, **Invite students** to show a link and a QR code that take students straight to the room, who is here, all the notes, a summary, settings and exports. The reading appears instantly for everyone in the room.
 
-The teacher's screen is made to be projected or shown on a TV. The text gets most of the width, how many students marked a passage is beside its line, and clicking a passage opens its notes along the bottom.
+The teacher's screen is made to be projected or shown on a TV. The text is on the left and the notes have their own section on the right: every marked passage in reading order, with its most used tags. Clicking a passage, in the list or in the text, opens its notes there. The button beside **Export PDF** hides the notes, which makes the text larger and gives it the full width, and that choice is remembered on the device. **Full screen** puts away the browser's tabs and address bar. **Export PDF**, at the top of the notes, opens a page to print or save with the highlights numbered and the notes under the same numbers. Students on a laptop have the same layout, without the export.
 
 Rooms made before teacher accounts keep working as they did: on the sign-in page, the teacher follows **Open it without an account** and enters the room code and that room's password. They can link the room to an account if they want to, which replaces the password.
 
-**Students** open the teacher's link, or enter the room code, and add their name. Clicking a word, or dragging across several, opens a panel at the bottom where they can apply one or more tags and write an optional note. Notes from all students appear live, and clicking a highlight shows them. A note that hasn't been saved is kept while the student looks at other words or refreshes the page. On a phone or tablet, tap a word or drag sideways across the text.
+**Students** open the teacher's link, or enter the room code, and add their name. Clicking a word, or dragging across several, opens a form beside the text (along the bottom on a phone) where they can apply one or more tags and write an optional note. Notes from all students appear live, and clicking a highlight shows them. A note that hasn't been saved is kept while the student looks at other words or refreshes the page. On a phone or tablet, tap a word or drag sideways across the text.
 
 **With a keyboard,** Tab to the reading and move between words with the arrow keys. Hold Shift with the arrows to select several words, press Enter to read or add notes, and press Escape to go back to the text.
 
@@ -61,6 +61,8 @@ Single HTML file, plus the front page's pictures in `img/`. Vanilla HTML/CSS/JS,
 The part of the address after `#` picks the page: nothing for the front page, `#signin`, `#signup`, `#join` for students, and `#open` for opening a room by its code. Once signed in, a teacher's own pages are `#rooms`, `#room/CODE`, `#new`, `#readings`, `#reading/ID`, `#account` and `#changes`. A teacher's invite link (`?room=HIST101`) goes straight to joining.
 
 The pictures are screenshots of the app with made-up classes, reading texts that are out of copyright. If a screen changes a lot, take its picture again at the same size. The front pages always use the Soft template.
+
+Paragraphs avoid leaving one word on the last line. Give a short one the class `even` if its right edge looks uneven. The few with their own letter or word spacing were set with [Good Rag](https://goodrag.design), so check them again if their words change.
 
 ### The changelog
 
