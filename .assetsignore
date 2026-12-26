@@ -1,0 +1,9 @@
+# Files in this folder that should not be published with the site
+.git
+.gitignore
+.assetsignore
+.DS_Store
+.wrangler
+node_modules
+*.md
+wrangler.jsonc
