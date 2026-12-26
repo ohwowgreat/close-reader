@@ -12,6 +12,8 @@ Rooms made before teacher accounts keep working as they did: the teacher enters 
 
 **Students** enter the room code and their name. Clicking a word, or dragging across several, opens the annotation sidebar where they can apply one or more tags and write an optional note. Annotations from all students appear live. On a phone or tablet, tap a word or drag sideways across the text.
 
+**With a keyboard,** Tab to the reading and move between words with the arrow keys. Hold Shift with the arrows to select several words, press Enter to read or add notes, and press Escape to go back to the text.
+
 ## Features
 
 - Any text — line breaks, stanzas and indents are kept, and every word is selectable. **Join broken lines** tidies text copied from a PDF
@@ -22,6 +24,7 @@ Rooms made before teacher accounts keep working as they did: the teacher enters 
 - Students can edit or delete their own notes; teachers can delete any note
 - Teachers can edit the text after publishing — notes move with the words they were written on. Notes on words that were removed are hidden from the reading but stay in the exports
 - Teachers can export the room as JSON or as a PDF
+- Works by keyboard, with labels for screen readers and readable color contrast
 - No student accounts and no installs — runs entirely in the browser
 
 ## Stack
@@ -35,6 +38,10 @@ Open `index.html` directly in a browser or serve the folder with any static file
 ```bash
 npx serve .
 ```
+
+## Hosting
+
+The site is hosted on Cloudflare, set up in `wrangler.jsonc`, and updates when `main` changes. The whole folder is published except what `.assetsignore` lists, so add any new file there that isn't part of the site.
 
 ## Firebase setup
 
