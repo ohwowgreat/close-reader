@@ -6,7 +6,7 @@ A live classroom annotation tool. Teachers paste any text into a shared room; st
 
 Everyone goes to the same URL. The front page introduces the app and has a box for the room code, so students go straight from there to their class. The teacher signs in and picks a room code; students join with just the code and their name.
 
-**Teacher** presses **Sign in**, or **Create a teacher account** the first time, and then enters a room code (e.g. `HIST101`). A new code becomes theirs, and only they can edit that room. Everything else is in the **Menu**: **Edit reading** to paste text, choose tags and publish, **Invite students** to show a link and a QR code that take students straight to the room, who is here, all the notes, a summary, settings and exports. The reading appears instantly for everyone in the room.
+**Teacher** presses **Sign in**, or **Create a teacher account** the first time, and then enters a room code (e.g. `HIST101`). After that, signing in shows their rooms, with the last one they opened first, and one click opens one. A new code becomes theirs, and only they can edit that room. Everything else is in the **Menu**: **Edit reading** to paste text, choose tags and publish, **Invite students** to show a link and a QR code that take students straight to the room, who is here, all the notes, a summary, settings and exports. The reading appears instantly for everyone in the room.
 
 The teacher's screen is made to be projected or shown on a TV. The text gets most of the width, how many students marked a passage is beside its line, and clicking a passage opens its notes along the bottom.
 
@@ -179,6 +179,25 @@ The Firebase project is configured in `index.html`. In the [Firebase console](ht
             ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
             ".validate": "newData.hasChildren(['title', 'rawText', 'savedAt']) && newData.child('title').isString() && newData.child('rawText').isString()"
           }
+        },
+        "rooms": {
+          ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+          "$room": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+            ".validate": "newData.hasChildren(['openedAt', 'name'])",
+            "openedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
+            },
+            "title": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     }
@@ -186,13 +205,15 @@ The Firebase project is configured in `index.html`. In the [Firebase console](ht
 }
 ```
 
-With these rules, only a room's teacher can change its reading, students can only change their own notes, and nobody can list rooms or read a room password. Only a room's teacher can see who is in it, and only a teacher can see their own saved readings. While a teacher is hiding notes, the database gives each student only their own. Anyone who knows a room code can still read that room and add notes to it, under any name they type.
+With these rules, only a room's teacher can change its reading, students can only change their own notes, and nobody can list rooms or read a room password. Only a room's teacher can see who is in it, and only a teacher can see their own saved readings and list of rooms. While a teacher is hiding notes, the database gives each student only their own. Anyone who knows a room code can still read that room and add notes to it, under any name they type.
 
 Firebase allows 100 new accounts per hour from one internet address, and each new student device counts as one. Past that, students can still join and add notes, but can't edit them afterwards. The limit can be raised for a while under Authentication → Settings.
 
 ### Updating a live site
 
-**From a version with teacher accounts:** put the new version live, then paste the rules above. They only add to the ones before, so either order works, even during a class. Until they're pasted, the list of who is here and saved readings say that they aren't switched on, and everything else works.
+**From a version with teacher accounts:** put the new version live, then paste the rules above. They only add to the ones before, so either order works, even during a class. Until they're pasted, the list of who is here and saved readings say that they aren't switched on, teachers type a room code instead of picking from their rooms, and everything else works.
+
+The list of rooms starts empty. Each room is added the first time its teacher opens it with their account.
 
 **From a version without teacher accounts:** existing rooms, readings, notes and room passwords all carry over, and teachers don't have to do anything.
 
@@ -245,4 +266,6 @@ rooms/{ROOM_CODE}/
 teachers/{uid}/
   readings/
     {id}              {title, source, rawText, tags, savedAt}
+  rooms/
+    {ROOM_CODE}       {openedAt, name, title}   the list shown after signing in
 ```
