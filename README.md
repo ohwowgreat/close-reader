@@ -6,26 +6,49 @@ A live classroom annotation tool. Teachers paste any text into a shared room; st
 
 Everyone goes to the same URL. The teacher signs in and picks a room code; students join with just the code and their name.
 
-**Teacher** checks "I'm the teacher," enters a room code (e.g. `HIST101`), and signs in with an email and password. A new code becomes theirs, and only they can edit that room. They get a floating **Edit Reading** button to open the edit panel, paste text, configure tags, and publish. **Invite** shows a link and a QR code that take students straight to the room. The reading appears instantly for everyone in the room.
+**Teacher** chooses "I'm the teacher," enters a room code (e.g. `HIST101`), and signs in with an email and password. A new code becomes theirs, and only they can edit that room. Everything else is in the **Menu**: **Edit reading** to paste text, choose tags and publish, **Invite students** to show a link and a QR code that take students straight to the room, who is here, all the notes, a summary, settings and exports. The reading appears instantly for everyone in the room.
+
+The teacher's screen is made to be projected or shown on a TV. The text gets most of the width, how many students marked a passage is beside its line, and clicking a passage opens its notes along the bottom.
 
 Rooms made before teacher accounts keep working as they did: the teacher enters the room code and that room's password. They can link the room to an account if they want to, which replaces the password.
 
-**Students** open the teacher's link, or enter the room code, and add their name. Clicking a word, or dragging across several, opens the annotation sidebar where they can apply one or more tags and write an optional note. Annotations from all students appear live. On a phone or tablet, tap a word or drag sideways across the text.
+**Students** open the teacher's link, or enter the room code, and add their name. Clicking a word, or dragging across several, opens a panel at the bottom where they can apply one or more tags and write an optional note. Notes from all students appear live, and clicking a highlight shows them. A note that hasn't been saved is kept while the student looks at other words or refreshes the page. On a phone or tablet, tap a word or drag sideways across the text.
 
 **With a keyboard,** Tab to the reading and move between words with the arrow keys. Hold Shift with the arrows to select several words, press Enter to read or add notes, and press Escape to go back to the text.
+
+## Templates
+
+Under **Menu → Settings** a teacher can switch the room between two looks. The change reaches every student's screen in the room at once.
+
+- **Soft** (the default): warm background, gentle highlights
+- **Crisp**: white background, stronger lines, for a faint projector
+
+Text size, wider spacing and easy-to-read letters (Lexend) are there too, and students have them under **Aa**. Those only change the screen they're set on.
+
+## In class
+
+- **Ask a question** puts a question above the reading on every screen
+- **Show on every screen**, on an open passage, opens it on every student's screen, and on any other screen the teacher has the room open on, such as the TV. It never replaces a note someone is writing
+- **Students here** counts who has the room open and who hasn't written anything yet. Names stay off the projector until they're asked for
+- **Summary** has the most marked passages, how often each tag was used, where people both agree and disagree, and the notes with the most "me too"
+- **Start fresh** deletes all notes and keeps the reading, for the next class
+- **Read aloud** reads from the top of the screen, or just the open passage, with the voice built into the browser. Students can use it too
 
 ## Features
 
 - Any text — line breaks, stanzas and indents are kept, and every word is selectable. **Join broken lines** tidies text copied from a PDF
 - 8 default tags: Confusing, Interesting, Important, Surprising, Question, Quotable, Agree, Disagree
-- Teachers can toggle tags on/off and add custom ones before publishing
-- Colored highlights show at a glance where the class is engaging
+- Teachers can toggle tags on/off and add or remove custom ones before publishing
+- Changes to a reading are kept as a draft on the teacher's computer until they are published or discarded
+- Colored highlights show at a glance where the class is engaging. The line under one is thicker from 6 students, and again from 9
 - Clicking a highlight lists every note that touches those words. **All notes** lists every note in the room, by tag or by student, and clicking one goes to its passage
 - Teachers can hide notes from students until they've all had a think, then reveal them. Until then students see only their own
-- Teachers can hide names on their own screen, for projecting. Everyone becomes "Student 1", "Student 2" and so on, there and in the PDF. Students' own screens and the JSON export still show names
+- Names are off on the teacher's screen, for projecting, until they turn them on. Until then everyone becomes "Student 1", "Student 2" and so on in the PDF. Students' own screens and the JSON export still show names
 - Students can edit or delete their own notes; teachers can delete any note
 - Teachers can edit the text after publishing — notes move with the words they were written on. Notes on words that were removed are hidden from the reading but stay in the exports
-- Teachers can export the room as JSON or as a PDF
+- Students can answer each other's notes, or press **Me too**, once notes are shared
+- Teachers can save readings to their account and use them in any of their rooms. This needs a room that belongs to an account, not one with a room password
+- Teachers can export the room as a PDF, as a spreadsheet with a row for each note, or as JSON
 - Works by keyboard, with labels for screen readers and readable color contrast
 - No student accounts and no installs — runs entirely in the browser
 
@@ -118,6 +141,38 @@ The Firebase project is configured in `index.html`. In the [Firebase console](ht
               }
             }
           }
+        },
+        "people": {
+          ".read": "auth != null && (root.child('rooms/' + $room + '/config/ownerUid').val() === auth.uid || (root.child('rooms/' + $room + '/config/teacherPassword').isString() && root.child('rooms/' + $room + '/config/access/' + auth.uid).val() === root.child('rooms/' + $room + '/config/teacherPassword').val()))",
+          "$person": {
+            ".write": "auth != null && ((root.child('rooms/' + $room + '/config/ownerUid').val() === auth.uid || (root.child('rooms/' + $room + '/config/teacherPassword').isString() && root.child('rooms/' + $room + '/config/access/' + auth.uid).val() === root.child('rooms/' + $room + '/config/teacherPassword').val())) || (root.child('rooms/' + $room + '/config').exists() && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid)))",
+            ".validate": "newData.hasChildren(['name', 'uid'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
+            },
+            "uid": {
+              ".validate": "newData.isString()"
+            },
+            "on": {
+              "$connection": {
+                ".validate": "newData.isBoolean()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "teachers": {
+      "$uid": {
+        "readings": {
+          ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+          "$reading": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+            ".validate": "newData.hasChildren(['title', 'rawText', 'savedAt']) && newData.child('title').isString() && newData.child('rawText').isString()"
+          }
         }
       }
     }
@@ -125,13 +180,15 @@ The Firebase project is configured in `index.html`. In the [Firebase console](ht
 }
 ```
 
-With these rules, only a room's teacher can change its reading, students can only change their own notes, and nobody can list rooms or read a room password. While a teacher is hiding notes, the database gives each student only their own. Anyone who knows a room code can still read that room and add notes to it, under any name they type.
+With these rules, only a room's teacher can change its reading, students can only change their own notes, and nobody can list rooms or read a room password. Only a room's teacher can see who is in it, and only a teacher can see their own saved readings. While a teacher is hiding notes, the database gives each student only their own. Anyone who knows a room code can still read that room and add notes to it, under any name they type.
 
 Firebase allows 100 new accounts per hour from one internet address, and each new student device counts as one. Past that, students can still join and add notes, but can't edit them afterwards. The limit can be raised for a while under Authentication → Settings.
 
 ### Updating a live site
 
-From a version without teacher accounts. Existing rooms, readings, notes and room passwords all carry over, and teachers don't have to do anything.
+**From a version with teacher accounts:** put the new version live, then paste the rules above. They only add to the ones before, so either order works, even during a class. Until they're pasted, the list of who is here and saved readings say that they aren't switched on, and everything else works.
+
+**From a version without teacher accounts:** existing rooms, readings, notes and room passwords all carry over, and teachers don't have to do anything.
 
 1. Enable **Email/Password** and **Anonymous** sign-in, as above. The older version ignores this.
 2. Put the new version live. It works with the old rules too. Until step 3 the site is as open as it was before, and hidden notes are only hidden on the page: someone determined could still read them.
@@ -154,6 +211,9 @@ rooms/{ROOM_CODE}/
     title             string
     source            string
     rawText           string
+    look              string   the room's template: soft or crisp; soft if missing
+    question          string   shown above the reading
+    spotlight         {start, end, text}  the passage open on every screen
     tags              [{id, label, color}]
     publishedAt       timestamp
     phrases           string[] only for pages opened before an update
@@ -168,4 +228,15 @@ rooms/{ROOM_CODE}/
         studentName   string
         uid           string   the identity allowed to change the note
         updatedAt     timestamp
+        replyTo       string   only in replies: the {noteKey}/{studentId} answered.
+                               Their tag is "reply", or "metoo" with an empty note
+  people/
+    {person}/
+      name            string
+      uid             string   the identity allowed to change this entry
+      on/{connection} true     one for each page they have open; none if they left
+
+teachers/{uid}/
+  readings/
+    {id}              {title, source, rawText, tags, savedAt}
 ```
