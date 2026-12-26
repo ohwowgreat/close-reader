@@ -342,6 +342,7 @@
   .bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 6px 10px 2px 20px; }
   .bar .room-name { color: var(--mid); }
   .bar .room-name strong { color: var(--ink); letter-spacing: .05em; }
+  .bar .where, .pair { display: contents; }
   .bar .tools { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
   .bar .btn { min-height: 44px; padding: 0 9px; min-width: 44px; }
   .bar .btn.soft { padding: 0 1.1em; min-width: 6em; }
@@ -571,7 +572,7 @@
   @media (min-width: 900px) {
     .wide-only { display: inline-flex; }
     #room {
-      --gap: 14px; --side: clamp(340px, 34vw, 500px); --card: 22px;
+      --gap: 14px; --side: clamp(340px, 34vw, 500px); --card: 22px; --inset: 32px; --note: 18px;
       display: grid; grid-template-columns: minmax(0, 1fr) auto;
       grid-template-rows: repeat(4, auto) minmax(0, 1fr) repeat(4, auto);
     }
@@ -586,10 +587,24 @@
     [data-screen="reading"] > .bar .btn.soft, .side-head .btn.soft { background: var(--panel); }
     [data-screen="reading"] > :is(#hint, #speaker, #notice, #keyboardHelp) { background: var(--panel); }
 
-    .bar { padding: 8px var(--gap) 8px 32px; }
-    .bar .btn { min-height: 48px; padding: 0 14px; }
-    #questionBar { max-height: 26vh; margin: 0 0 0 var(--gap); padding: 14px 32px; border-radius: var(--card) var(--card) 0 0; }
-    #reading { margin: 0 0 var(--gap) var(--gap); padding: 28px 32px 60px; border-radius: var(--card); background: var(--panel); }
+    /* the bar has the same two columns, and the same edges, as what is under it */
+    .bar { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--side) + 2 * var(--gap)); gap: 0; padding: var(--gap) 0; }
+    #room[data-notes="off"] .bar { grid-template-columns: minmax(0, 1fr) auto; }
+    .bar .where { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; padding: 0 var(--inset) 0 calc(var(--gap) + var(--inset)); }
+    .bar .room-name { margin-right: auto; }
+    .bar .tools { margin: 0; flex-wrap: nowrap; gap: 8px; padding: 0 var(--gap); }
+    .bar .btn { min-height: 48px; padding: 0 14px; white-space: nowrap; }
+    .bar .btn.soft { min-width: 48px; gap: .5em; }
+    .bar svg { flex: none; width: 1.2em; height: 1.2em; }
+    .bar .back, #fullBtn[data-on] .go { display: none; }
+    #fullBtn[data-on] .back { display: inline; }
+    body:not(.teacher) #fullBtn span { display: none; }
+    body:not(.teacher) #fullBtn { background: none; }
+    .pair { display: inline-flex; margin-right: auto; border-radius: var(--r); background: var(--panel); }
+    .pair .btn { min-width: 52px; }
+    #questionBar { max-height: 26vh; margin: 0 0 0 var(--gap); padding: 14px var(--inset); border-radius: var(--card) var(--card) 0 0; }
+    #questionBar[hidden] + #reading, body:not(.teacher) #reading { grid-row: 4 / 6; }
+    #reading { margin: 0 0 var(--gap) var(--gap); padding: 28px var(--inset) 60px; border-radius: var(--card); background: var(--panel); }
     #room[data-notes="off"] > :is(#questionBar, #reading) { margin-right: var(--gap); }
     body.teacher #questionBar:not([hidden]) + #reading { border-radius: 0 0 var(--card) var(--card); }
     .page { max-width: 860px; margin: 0 auto; }
@@ -597,24 +612,30 @@
     .reading-source { margin-bottom: 18px; }
 
     /* every passage with notes, and the open one's notes in its place */
-    #side { grid-area: 4 / 2 / -1; width: calc(var(--side) + 2 * var(--gap)); min-height: 0; display: flex; flex-direction: column; font-size: 17px; line-height: 1.4; }
-    .side-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin: 0 var(--gap) 12px; padding-left: 6px; }
+    #side { grid-area: 4 / 2 / -1; width: calc(var(--side) + 2 * var(--gap)); min-height: 0; display: grid; grid-template-rows: subgrid; font-size: 17px; line-height: 1.4; }
+    /* level with the question, so the first passage starts level with the text */
+    .side-head { grid-row: 1; display: flex; align-items: center; gap: 8px; min-height: 48px; margin: 0 var(--gap); padding: 0 0 10px var(--note); }
+    body.teacher #questionBar:not([hidden]) ~ #side .side-head { padding-bottom: 0; }
+    .side-head > div { flex: 1; min-width: 0; }
     .side-head h2 { font-size: 1.25em; font-weight: 600; line-height: 1.2; }
-    .side-head p { font-size: .92em; }
-    .side-head .btn { flex: none; gap: .5em; }
+    .side-head p { font-size: .92em; white-space: nowrap; }
+    .side-head .btn { flex: none; gap: .5em; padding: 0 1em; }
+    #hideNotesBtn { width: 48px; padding: 0; }
+    #hideNotesBtn svg { width: 1.4em; height: 1.4em; }
     .side-head svg { flex: none; width: 1.15em; height: 1.15em; }
-    #sideList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px var(--gap) var(--gap); }
+    #sideList { grid-row: 2 / -1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 var(--gap) var(--gap); }
     #sideList > * { flex: none; }
     .passages { list-style: none; display: grid; gap: 10px; }
     .passages:empty { display: none; }
-    .passages button { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; width: 100%; min-height: 56px; padding: 10px 16px 10px 18px; border-radius: var(--card); background: var(--panel); text-align: left; }
+    .passages button { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; width: 100%; min-height: 56px; padding: 10px var(--note); border-radius: var(--card); background: var(--panel); text-align: left; }
     .passages button:hover .words { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
     .passages .words { min-width: 0; font: 500 1.12em/1.3 var(--read); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     .passages .chips { flex: none; max-width: 50%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: .88em; }
-    #sideEmpty { padding: 6px; }
+    #sideEmpty { padding: 6px var(--note); }
     #side[data-mode="write"] :is(.side-head, .passages), #side[data-mode="reply"] :is(.side-head, .passages) { display: none; }
+    #side:is([data-mode="write"], [data-mode="reply"]) #sideList { grid-row: 1 / -1; }
 
-    #sheet { max-height: none; overflow: visible; padding: 16px 18px 18px; border-radius: var(--card); box-shadow: 0 0 0 max(2px, .14vw) var(--btn); }
+    #sheet { max-height: none; overflow: visible; padding: 16px var(--note) 18px; border-radius: var(--card); box-shadow: inset 0 0 0 max(2px, .14vw) var(--btn); }
     #side:not([data-mode="notes"]) #sheet { box-shadow: none; }
     .sheet-head { flex-wrap: wrap; gap: 10px 0; }
     .sheet-head > div:first-child { flex: 1 1 calc(100% - max(104px, 5.6em)); }
@@ -648,22 +669,25 @@
 
     /* The teacher's screen, which is projected. Sizes follow the width of the screen,
        so the words fall on the same lines on a laptop and on the TV it's shown on. */
-    body.teacher #room { --gap: 1.2vw; --side: max(330px, 34vw); --card: max(18px, 1.15vw); }
-    body.teacher .bar { padding: max(6px, .6vw) 1.2vw max(6px, .6vw) 3.4vw; gap: 4px 1.2vw; font-size: max(16px, 1.15vw); }
+    body.teacher #room { --gap: 1.2vw; --side: max(330px, 34vw); --card: max(18px, 1.15vw); --inset: 2.2vw; --note: 1.1vw; }
+    body.teacher .bar { padding: max(8px, .8vw) 0; font-size: max(16px, 1.15vw); }
+    body.teacher .bar .where { gap: 4px 1.2vw; }
+    body.teacher .bar :is(.btn, .pair) { min-height: max(48px, 2.9vw); }
+    body.teacher .bar .tools { gap: max(8px, .6vw); }
     body.teacher #barTitle { flex: 1 1 9em; font-size: max(17px, 1.3vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    body.teacher #questionBar { padding: 1vw 2.2vw; font-size: max(19px, 1.65vw); }
-    body.teacher .room-name { margin-right: .4vw; }
+    body.teacher #questionBar { min-height: max(68px, 4.4vw); padding: 1vw var(--inset); font-size: max(19px, 1.65vw); }
+    body.teacher .room-name { margin: 0; }
     body.teacher .room-name strong { font-size: 1.35em; }
-    body.teacher #reading { padding: 1.6vw 2.2vw 4vw; }
+    body.teacher #reading { padding: 1.6vw var(--inset) 4vw; }
     body.teacher .page { max-width: none; }
     body.teacher .reading-head { display: none; }
     body.teacher #phrases { line-height: 1.55; font-optical-sizing: none; font-variation-settings: 'opsz' 18; }
     body.teacher #side { font-size: max(17px, 1.4vw); }
-    body.teacher .side-head { margin-bottom: .9vw; padding-left: .4vw; }
+    body.teacher #hideNotesBtn { width: max(48px, 2.9vw); }
     body.teacher .side-head .btn { font-size: max(16px, 1.1vw); }
     body.teacher #sideList, body.teacher .passages { gap: max(8px, .7vw); }
-    body.teacher .passages button { min-height: max(52px, 3.4vw); padding: .6vw 1.1vw; }
-    body.teacher #sheet { padding: 1vw 1.1vw 1.2vw; }
+    body.teacher .passages button { min-height: max(52px, 3.4vw); padding: .6vw var(--note); }
+    body.teacher #sheet { padding: 1vw var(--note) 1.2vw; }
     body.teacher #notesHere { margin: .5vw 0 1vw; }
     body.teacher #notesHere > li { padding: .65vw 0; }
     body.teacher .icon { width: max(44px, 2.4em); height: max(44px, 2.4em); }
@@ -674,6 +698,7 @@
     body.teacher #noteForm textarea { min-height: 8vw; padding: .8vw 1vw; }
     body.teacher .filters select { font-size: .85em; }
     body.teacher .invite > .between { font-size: max(16px, 1.15vw); }
+    @media (max-width: 1199px) { body.teacher :is(#fullBtn, #sideCount) span { display: none; } }
     body.teacher .panel { right: 1.2vw; width: max(340px, 25vw); padding: 1.3vw 1.7vw; font-size: max(16px, 1.45vw); }
     body.teacher #notesPanel { width: var(--side); }
     body.teacher #menu > button, body.teacher #menu .check { min-height: max(40px, 2.7vw); }
@@ -949,7 +974,8 @@
         <h2>December 26, 2026</h2>
         <h3>A clearer room screen</h3>
         <ul>
-          <li>Notes have their own section to the&nbsp;right of the&nbsp;text, with every&nbsp;marked passage listed. Hide it to give the&nbsp;text the&nbsp;full width.</li>
+          <li>Notes have their own section to the&nbsp;right of the&nbsp;text, with every&nbsp;marked passage listed. Hide it to make the&nbsp;text larger and use the&nbsp;full width.</li>
+          <li>A <strong>Full screen</strong> button puts away the browser’s tabs and address bar.</li>
           <li>Highlights are stronger, and the&nbsp;question, the&nbsp;text and the&nbsp;notes are easy to tell apart.</li>
           <li>Tags are larger, in two columns, and you write your note beside the text.</li>
           <li><strong>Export PDF</strong> is at the&nbsp;top of the&nbsp;notes. It numbers each&nbsp;highlight and lists the&nbsp;notes under the&nbsp;same numbers.</li>
@@ -1058,15 +1084,18 @@
 <main id="room" hidden>
 
   <div class="bar" id="bar">
-    <h1 id="barTitle" class="for-teachers" tabindex="-1"></h1>
-    <span class="for-teachers" id="privateBadge" hidden></span>
-    <span class="room-name"><span class="for-teachers">Room </span><strong id="barCode"></strong></span>
-    <div class="tools">
+    <!-- on wide screens these sit above the reading, and the tools above the notes -->
+    <div class="where">
+      <h1 id="barTitle" class="for-teachers" tabindex="-1"></h1>
+      <span class="for-teachers" id="privateBadge" hidden></span>
       <span id="sync" hidden></span>
       <button class="btn soft for-teachers" id="spotChip" onclick="stopSpotlight()" hidden>Stop showing on every screen</button>
-      <button class="btn for-teachers" aria-label="A− smaller text" onclick="changeSize(-1)">A−</button>
-      <button class="btn larger for-teachers" aria-label="A+ larger text" onclick="changeSize(1)">A+</button>
-      <button class="btn wide-only" id="sideBtn" onclick="toggleSide()">Hide notes</button>
+      <span class="room-name"><span class="for-teachers">Room </span><strong id="barCode"></strong></span>
+    </div>
+    <div class="tools">
+      <span class="pair for-teachers" role="group" aria-label="Text size"><button class="btn" aria-label="A− smaller text" onclick="changeSize(-1)">A−</button><button class="btn larger" aria-label="A+ larger text" onclick="changeSize(1)">A+</button></span>
+      <button class="btn soft wide-only" id="sideBtn" onclick="toggleSide()" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M12.5 3.5v13"/></svg><span>Show notes</span></button>
+      <button class="btn soft wide-only" id="fullBtn" onclick="toggleFullScreen()" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="go" d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/><path class="back" d="M7.5 3.5v4h-4M16.5 7.5h-4v-4M12.5 16.5v-4h4M3.5 12.5h4v4"/></svg><span>Full screen</span></button>
       <button class="btn larger for-students" id="viewBtn" aria-label="Aa reading options" aria-expanded="false" aria-controls="viewPanel" onclick="togglePanel('viewPanel')">Aa</button>
       <button class="btn for-students" id="notesBtn" aria-expanded="false" aria-controls="notesPanel" onclick="togglePanel('notesPanel')">My notes</button>
       <button class="btn for-students" onclick="exitRoom()">Exit</button>
@@ -1213,6 +1242,7 @@
   <div class="side-head wide-only">
     <div><h2>Notes</h2><p class="muted" id="sideCount"></p></div>
     <button class="btn soft for-teachers" id="sidePdfBtn" onclick="exportPDF()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v9M6.5 8.8 10 12.3l3.5-3.5M4 16.5h12"/></svg>Export PDF</button>
+    <button class="btn soft" id="hideNotesBtn" aria-label="Hide notes" title="Hide notes" onclick="toggleSide()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M12.5 3.5v13M6 7.5l2.5 2.5L6 12.5"/></svg></button>
   </div>
   <div id="sideList">
   <p class="muted wide-only" id="sideEmpty" hidden></p>
@@ -1430,7 +1460,7 @@ let cameFrom        = null; // the note in the list that led to the open passage
 
 // writing notes
 let selectedAnnTags = new Set();
-let sideOff         = false; // the notes section is put away, on a wide screen
+let sideOff         = localStorage.getItem('closereader_notesoff') === 'yes'; // the notes section is put away, on a wide screen
 let replyingTo      = null;  // noteId() of the note being answered
 let replyDrafts     = {};    // answers not sent yet, by noteId()
 let drafts          = {};    // notes not saved yet, by passage: { text, tags, note }
@@ -1599,6 +1629,8 @@ let easyLetters = localStorage.getItem('closereader_letters') === 'easy';
 
 function applySize() {
   const sizes = !isWide() ? ['18px', '20.5px', '24px', '29px']
+    // without the notes beside it, the text has room to be larger
+    : IS_TEACHER && sideOff ? ['2.5vw', '2.95vw', '3.4vw', '4vw']
     : IS_TEACHER          ? ['2.05vw', '2.4vw', '2.8vw', '3.3vw']
     :                       ['20px', '23px', '27px', '32px'];
   $('phrases').style.setProperty('--size', sizes[textSize]);
@@ -3123,7 +3155,7 @@ function clearSelection() {
 
   // go back to where this passage was opened from: a list of notes, or the reading
   if (from && from.passage) {
-    if (hadFocus) (passageButton(from.passage) || $('sideBtn')).focus({ preventScroll: true });
+    if (hadFocus) (passageButton(from.passage) || $(sideOff ? 'sideBtn' : 'hideNotesBtn')).focus({ preventScroll: true });
   } else if (from) {
     togglePanel('notesPanel', false);
     $('allNotesList').scrollTop = from.scroll;
@@ -3472,8 +3504,8 @@ function renderNotesHere() {
 function renderSide() {
   const wide = isWide(), sel = activeSelection;
   $('side').hidden = screen !== 'reading' || (wide && (!words.length || (sideOff && !sel)));
-  $('sideBtn').hidden = !words.length;
-  $('sideBtn').textContent = $('side').hidden ? 'Show notes' : 'Hide notes';
+  $('sideBtn').hidden = !words.length || !sideOff;
+  $('hideNotesBtn').hidden = sideOff;
   $('room').dataset.notes = $('side').hidden ? 'off' : '';
   $('side').dataset.mode = sel ? $('sheet').dataset.mode : '';
   if (!wide || $('side').hidden) { setHtml($('passagesBefore'), ''); setHtml($('passagesAfter'), ''); return; }
@@ -3481,8 +3513,8 @@ function renderSide() {
   const notes  = allNotes();
   const groups = marksHidden() ? [] : passages().sort((x, y) => x.start - y.start || x.end - y.end);
   const who    = countPeople(notes);
-  $('sideCount').textContent = !notes.length ? '' : onlyMyNotes() ? `${notes.length} of yours`
-    : `${notes.length} from ${plural(who, 'person').replace('persons', 'people')}`;
+  $('sideCount').innerHTML = !notes.length ? '' : onlyMyNotes() ? `${notes.length} of yours`
+    : `${notes.length}<span> from ${plural(who, 'person').replace('persons', 'people')}</span>`;
   // one press shouldn't put private notes on the board; it's still under Export in the menu
   $('sidePdfBtn').hidden = marksHidden() || !notes.length;
   $('sideEmpty').hidden = !!groups.length || !!sel;
@@ -3502,7 +3534,7 @@ function renderSide() {
   const focused = document.activeElement && document.activeElement.dataset.passage;
   setHtml($('passagesBefore'), rest.filter(before).map(html).join(''));
   setHtml($('passagesAfter'), rest.filter(g => !before(g)).map(html).join(''));
-  if (focused && document.activeElement === document.body) (passageButton(focused) || $('sideBtn')).focus({ preventScroll: true });
+  if (focused && document.activeElement === document.body) (passageButton(focused) || $(sideOff ? 'sideBtn' : 'hideNotesBtn')).focus({ preventScroll: true });
 }
 
 function tagChip([id, n]) { return `<span class="chip" style="${tagStyle(id)}">${escHtml(tagLabel(id))}${n ? ` ${n}` : ''}</span>`; }
@@ -3514,9 +3546,34 @@ function openPassage(start, end, viaKeyboard) {
 }
 
 function toggleSide() {
-  sideOff = !$('side').hidden;
   if (activeSelection) clearSelection();
+  sideOff = !sideOff;
+  localStorage.setItem('closereader_notesoff', sideOff ? 'yes' : '');
+
+  // the lines change, so keep the words at the top where they are
+  const box = $('reading'), top = () => box.getBoundingClientRect().top;
+  const first = box.scrollTop ? wordEls.find(el => el.getBoundingClientRect().bottom > top()) : null;
+  const was = first && first.getBoundingClientRect().top - top();
   renderSide();
+  applySize();
+  if (first) box.scrollTop += first.getBoundingClientRect().top - top() - was;
+
+  $(sideOff ? 'sideBtn' : 'hideNotesBtn').focus({ preventScroll: true });
+  announce(sideOff ? 'Notes are hidden.' : 'Notes are shown.');
+}
+
+// Without the browser's tabs and address bar. Escape leaves it, as does the button.
+function toggleFullScreen() {
+  const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  done.catch(() => notice('This browser didn’t allow full screen.', { problem: true }));
+}
+function renderFullScreen() {
+  const on = !!document.fullscreenElement, name = on ? 'Exit full screen' : 'Full screen';
+  $('fullBtn').hidden = !document.fullscreenEnabled;
+  $('fullBtn').toggleAttribute('data-on', on);
+  $('fullBtn').title = name;
+  $('fullBtn').setAttribute('aria-label', name);
+  $('fullBtn').lastElementChild.textContent = name;
 }
 
 function renderAllNotes(notes) {
@@ -4511,6 +4568,8 @@ function exitRoom() {
     if (!confirm(`You have ${unsaved === 1 ? 'a note' : `${unsaved} notes`} you haven’t saved. Leave without saving?`)) return;
   }
 
+  if (document.fullscreenElement) document.exitFullscreen();
+
   // detach Firebase listeners
   db.ref('.info/connected').off();
   db.ref(`rooms/${ROOM_ID}/content`).off();
@@ -4537,7 +4596,7 @@ function exitRoom() {
   ROOM_ID = null; MY_ID = null; MY_UID = null; MY_NAME = null; IS_TEACHER = false; OWNS_ROOM = false; listedTitle = null;
   published = null; currentText = ''; words = []; wordEls = [];
   currentTags = []; allAnnotations = {}; shownNotes = []; replies = new Map();
-  people = null; sideOff = false; spotlight = null; spotWaiting = false; notesLoaded = false;
+  people = null; spotlight = null; spotWaiting = false; notesLoaded = false;
   currentWidx = 0; anchorWidx = null;
   notesHidden = null; namesHidden = false; studentNumbers = new Map();
   readFailed = false;
@@ -4619,6 +4678,8 @@ function exitRoom() {
   $('epCustomTag').addEventListener('keydown', e => { if (e.key === 'Enter') addCustomTag(); });
 
   // the highlights are drawn to fit the words, so draw them again when those move
+  renderFullScreen();
+  document.addEventListener('fullscreenchange', renderFullScreen);
   new ResizeObserver(layoutChanged).observe($('text'));
   if (document.fonts) document.fonts.addEventListener('loadingdone', layoutChanged);
   matchMedia('(min-width: 900px)').addEventListener('change', () => { applySize(); if (ROOM_ID) renderNotes(); });
