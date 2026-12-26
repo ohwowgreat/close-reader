@@ -4,13 +4,13 @@ A live classroom annotation tool. Teachers paste any text into a shared room; st
 
 ## How it works
 
-Everyone goes to the same URL. The teacher signs in and picks a room code; students join with just the code and their name.
+Everyone goes to the same URL. The front page introduces the app and has a box for the room code, so students go straight from there to their class. The teacher signs in and picks a room code; students join with just the code and their name.
 
-**Teacher** chooses "I'm the teacher," enters a room code (e.g. `HIST101`), and signs in with an email and password. A new code becomes theirs, and only they can edit that room. Everything else is in the **Menu**: **Edit reading** to paste text, choose tags and publish, **Invite students** to show a link and a QR code that take students straight to the room, who is here, all the notes, a summary, settings and exports. The reading appears instantly for everyone in the room.
+**Teacher** presses **Sign in**, or **Create a teacher account** the first time, and then enters a room code (e.g. `HIST101`). A new code becomes theirs, and only they can edit that room. Everything else is in the **Menu**: **Edit reading** to paste text, choose tags and publish, **Invite students** to show a link and a QR code that take students straight to the room, who is here, all the notes, a summary, settings and exports. The reading appears instantly for everyone in the room.
 
 The teacher's screen is made to be projected or shown on a TV. The text gets most of the width, how many students marked a passage is beside its line, and clicking a passage opens its notes along the bottom.
 
-Rooms made before teacher accounts keep working as they did: the teacher enters the room code and that room's password. They can link the room to an account if they want to, which replaces the password.
+Rooms made before teacher accounts keep working as they did: on the sign-in page, the teacher follows **Open it without an account** and enters the room code and that room's password. They can link the room to an account if they want to, which replaces the password.
 
 **Students** open the teacher's link, or enter the room code, and add their name. Clicking a word, or dragging across several, opens a panel at the bottom where they can apply one or more tags and write an optional note. Notes from all students appear live, and clicking a highlight shows them. A note that hasn't been saved is kept while the student looks at other words or refreshes the page. On a phone or tablet, tap a word or drag sideways across the text.
 
@@ -54,7 +54,13 @@ Text size, wider spacing and easy-to-read letters (Lexend) are there too, and st
 
 ## Stack
 
-Single HTML file. Vanilla HTML/CSS/JS, no build step. Firebase Realtime Database for live sync, and Firebase Authentication for teacher accounts.
+Single HTML file, plus the front page's pictures in `img/`. Vanilla HTML/CSS/JS, no build step. Firebase Realtime Database for live sync, and Firebase Authentication for teacher accounts.
+
+### The front pages
+
+The part of the address after `#` picks the page: nothing for the front page, `#signin`, `#signup`, `#join` for students, and `#open` for a teacher choosing a room. A teacher's invite link (`?room=HIST101`) goes straight to joining.
+
+The pictures are screenshots of the app with made-up classes, reading texts that are out of copyright. If a screen changes a lot, take its picture again at the same size. The front pages always use the Soft template.
 
 ## Running locally
 

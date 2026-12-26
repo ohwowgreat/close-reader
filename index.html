@@ -1,9 +1,31 @@
 <!DOCTYPE html>
-<html lang="en" data-look="soft">
+<html lang="en" data-look="soft" data-page="home">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Close Reader</title>
+<meta name="description" content="Put a text on the board and in every student’s hands. They mark the words that stand out and say why, and their notes gather beside the lines.">
+<meta property="og:title" content="Close Reader: see what your class notices">
+<meta property="og:description" content="Read a text together. Students mark the words that stand out and say why, and their notes gather beside the lines.">
+<meta property="og:image" content="https://close-reader.dogan-arslanoglu.workers.dev/img/board.webp">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+  // Which page the address asks for. This runs before anything is drawn, and without
+  // Firebase, so the front page works even on a network that blocks it.
+  const PAGES = { signin: 'signin', signup: 'signin', join: 'join', open: 'join' };
+  const pageName = () => location.hash.slice(1);
+  function showPage() { document.documentElement.dataset.page = PAGES[pageName()] || 'home'; }
+  (() => {
+    let inRoom = false;
+    try { inRoom = !!sessionStorage.getItem('closereader_session'); } catch (e) { /* no storage */ }
+    // a refresh in a room, or a teacher's link to one
+    if (inRoom || (!pageName() && new URLSearchParams(location.search).get('room'))) {
+      history.replaceState(null, '', '#join');
+    }
+    showPage();
+    addEventListener('hashchange', showPage);
+  })();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236B4A63'/%3E%3Cpath d='M8 11h16M8 21h9' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- media="print" until it has loaded, so a slow or blocked font server never holds up the page -->
@@ -96,16 +118,109 @@
   .switch button { flex: 1; min-width: 0; min-height: 48px; padding: 0 4px; border-radius: calc(var(--r) - 3px); font-weight: 600; }
   .switch button[aria-pressed="true"] { background: var(--panel); }
 
-  /* ── Joining ───────────────────────────────────────────────────────────────── */
-  #landing { width: 100%; max-width: 448px; margin: 0 auto; padding: max(44px, 8vh) 24px 48px; }
-  #landing h1 { font: 500 40px/1.1 var(--read); letter-spacing: -.01em; }
-  #landing form { display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
-  #landing .btn.main { min-height: 54px; font-size: 17px; }
-  #inCode { font-size: 22px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  /* ── The front pages: home, signing in, joining ────────────────────────────────
+     Always in the soft template, whichever one the last room used. */
+  #front { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); }
+  #front > main { display: none; }
+  [data-page="home"] #home, [data-page="signin"] #signin, [data-page="join"] #landing { display: block; }
+  #front h1, #front h2 { font-family: var(--read); font-weight: 500; letter-spacing: -.012em; text-wrap: balance; }
+  #front h1 { font-size: 40px; line-height: 1.1; }
+  .wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding-left: clamp(20px, 4vw, 48px); padding-right: clamp(20px, 4vw, 48px); }
+  .site-bar { display: flex; align-items: center; justify-content: space-between; min-height: 76px; }
+  .site-bar .btn { min-height: 44px; }
+  html:not([data-page="home"]) #barSignIn { display: none; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; font-size: 18px; color: inherit; text-decoration: none; }
+  .brand svg { width: 28px; height: 28px; }
+  #front a.btn { text-decoration: none; color: inherit; }
+  #front a.btn.main { color: #fff; }
+  .link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-underline-offset: .22em; text-decoration-color: var(--line); text-decoration-thickness: 1px; }
+  .link:hover { text-decoration-color: currentColor; }
+  .error { color: var(--err); font-weight: 600; }
+  .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: -8px; }
+
+  /* signing in and joining */
+  .entry { display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
+  .entry .btn.main { min-height: 54px; font-size: 17px; }
+  .entry .btn-text { font-size: 16px; }
+  #landing .entry-page { width: 100%; max-width: 448px; margin: 0 auto; padding: max(20px, 5vh) 20px 48px; }
+  #inCode, #homeCode { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  #inCode { font-size: 22px; }
   .invited-code { font-size: 44px; line-height: 1.15; font-weight: 700; letter-spacing: .04em; overflow-wrap: anywhere; }
   #teacherHint { margin-top: -8px; color: var(--ok); }
-  #formError { color: var(--err); font-weight: 600; }
-  .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: -8px; }
+  .password { position: relative; display: block; }
+  .password input { padding-right: 76px; }
+  .password button { position: absolute; right: 2px; top: 2px; bottom: 2px; padding: 0 14px; font-weight: 600; border-radius: var(--r); }
+  .sign-in { display: grid; align-items: center; gap: 0 clamp(32px, 6vw, 96px); padding-top: max(12px, 3vh); padding-bottom: 48px; }
+  .sign-in .tv { display: none; }
+  .entry-page > .muted { margin-top: 10px; font-size: 17px; }
+
+  /* the front page */
+  #home { font-size: 17px; line-height: 1.55; }
+  #home h1 { font-size: clamp(42px, 5.1vw, 68px); line-height: 1.04; }
+  #home h2 { font-size: clamp(30px, 3.1vw, 42px); line-height: 1.14; }
+  #home h3 { font-size: 20px; line-height: 1.3; font-weight: 600; }
+  #home p { text-wrap: pretty; }
+  .noticed { display: inline-block; line-height: .98; padding: 0 .09em; margin: 0 -.09em; border-radius: .14em; background: #ECE3F3; box-shadow: inset 0 -.05em 0 #9A7BB1; } /* as the app marks “Surprising” */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; padding-top: clamp(16px, 3vw, 44px); padding-bottom: clamp(56px, 8vw, 112px); align-items: center; }
+  .hero .lead { margin-top: 20px; font-size: clamp(18px, 1.5vw, 20px); max-width: 34em; }
+  .hero .btn.main { min-height: 54px; margin-top: 26px; font-size: 17px; }
+  .quick { margin-top: 30px; padding: 18px 20px 16px; max-width: 460px; border-radius: 20px; background: var(--panel); }
+  .quick label { display: block; font-weight: 600; }
+  .quick div { display: flex; gap: 10px; margin: 8px 0 10px; }
+  .quick input { flex: 1; min-width: 0; min-height: 50px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); font-size: 20px; }
+  .quick .btn { flex: none; min-height: 50px; min-width: 5.4em; }
+  .quick p { font-size: 15.5px; line-height: 1.4; }
+  .quick .error:not([hidden]) + p { margin-top: 6px; }
+
+  #home img, #signin img { display: block; width: 100%; height: auto; }
+  .tv { border: 8px solid #3A3336; border-radius: 16px; overflow: hidden; background: #3A3336; }
+  .tv img { border-radius: 7px; }
+  .phone { border: 6px solid #3A3336; border-radius: 32px; overflow: hidden; background: #3A3336; }
+  .phone img { border-radius: 25px; }
+  .together { position: relative; padding-bottom: 19%; }
+  .together .tv { margin-left: 9%; }
+  .together .phone { position: absolute; left: 0; bottom: 0; width: 25%; box-shadow: 0 0 0 6px var(--back, var(--bg)); }
+
+  .band { padding-top: clamp(56px, 7.5vw, 104px); padding-bottom: clamp(56px, 7.5vw, 104px); }
+  .on-panel { background: var(--panel); --back: var(--panel); }
+  .steps { list-style: none; display: grid; gap: 40px clamp(24px, 3vw, 44px); margin-top: clamp(28px, 3.5vw, 48px); }
+  .crop { aspect-ratio: 4 / 3; overflow: hidden; border-radius: 16px; background: var(--bg); border: 1px solid var(--rule); }
+  #home .crop img { height: 100%; object-fit: cover; object-position: left top; }
+  .steps h3 { margin-top: 20px; }
+  .steps p, .feature p { margin-top: 8px; color: var(--mid); }
+  .feature h2 + p { margin-top: 14px; font-size: 18px; max-width: 32em; }
+  .feature { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px clamp(32px, 5vw, 80px); align-items: center; }
+  .feature + .feature { margin-top: clamp(64px, 9vw, 128px); }
+  .feature > .phone { width: min(78%, 300px); margin: 0 auto; }
+  .helps { list-style: none; display: grid; gap: 22px; margin-top: 28px; }
+  .helps p { margin-top: 2px; }
+  .looks { display: grid; gap: 28px clamp(20px, 2.4vw, 36px); margin-top: clamp(28px, 3.5vw, 48px); }
+  .looks figcaption { margin-top: 12px; color: var(--mid); }
+  .looks strong { color: var(--ink); font-weight: 600; }
+  .answers { display: grid; gap: 30px clamp(32px, 5vw, 80px); margin-top: clamp(28px, 3.5vw, 44px); }
+  .answers dt { font-weight: 600; font-size: 18px; }
+  .answers dd { margin-top: 6px; color: var(--mid); max-width: 36em; }
+  .last { text-align: center; }
+  .last .btn.main { min-height: 54px; margin: 26px 0 6px; font-size: 17px; }
+  .last p { color: var(--mid); }
+  .foot { padding-top: 22px; padding-bottom: 30px; border-top: 1px solid var(--rule); color: var(--mid); font-size: 15px; }
+
+  @media (max-width: 719px) {
+    .tv { border-width: 5px; border-radius: 11px; } .tv img { border-radius: 6px; }
+    .together .phone { border-width: 3px; border-radius: 13px; box-shadow: 0 0 0 4px var(--back, var(--bg)); } .together .phone img { border-radius: 10px; }
+  }
+  @media (min-width: 720px) {
+    .looks, .answers { grid-template-columns: 1fr 1fr; }
+    .steps { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 900px) {
+    .feature { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+    .feature.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+    .feature.flip > :first-child { order: 1; }
+    .sign-in { grid-template-columns: minmax(340px, 420px) 1fr; min-height: calc(100vh - 140px); }
+    .sign-in .tv { display: block; }
+  }
+  @media (min-width: 1020px) { .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
 
   /* ── The room ──────────────────────────────────────────────────────────────── */
   #room { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; position: relative; }
@@ -416,20 +531,165 @@
 <div class="sr-only" id="announcer" aria-live="polite"></div>
 <span id="hasNotes" hidden>has notes</span>
 
-<!-- ── JOINING ───────────────────────────────────────────────────────────────── -->
+<!-- ── THE FRONT PAGES ───────────────────────────────────────────────────────── -->
+<div id="front" data-look="soft">
+<header class="wrap site-bar">
+  <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#6B4A63"/><path d="M8 11h16M8 21h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Close Reader</a>
+  <a class="btn soft" id="barSignIn" href="#signin">Sign in</a>
+</header>
+
+<main id="home">
+  <section class="wrap hero">
+    <div>
+      <h1 id="homeTitle" tabindex="-1">See what your class <span class="noticed">notices</span></h1>
+      <p class="lead">Put a text on the board and in every student’s hands. They mark the words that stand out and say why, and their notes gather beside the lines as they write.</p>
+      <a class="btn main teacher-link" href="#signup">Create a teacher account</a>
+      <form class="quick" novalidate onsubmit="event.preventDefault(); quickJoin()">
+        <label for="homeCode">Joining a class? Enter the room code</label>
+        <div>
+          <input type="text" id="homeCode" maxlength="8" autocomplete="off" aria-describedby="homeError"
+            oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+          <button type="submit" class="btn soft" id="homeJoin">Join</button>
+        </div>
+        <p class="error load-error" id="homeError" role="alert" hidden></p>
+        <p class="muted">Your teacher has the code. You don’t need an account.</p>
+      </form>
+    </div>
+    <div class="together">
+      <div class="tv"><img src="img/board.webp" width="1500" height="900" alt="The teacher’s screen. A page of The Tell-Tale Heart fills most of it, with highlighted phrases, and beside the lines are counts such as 8 Disagree and 6 Question."></div>
+      <div class="phone"><img src="img/phone-note.webp" width="780" height="1560" alt="A student’s phone. They have picked the words “how healthily, how calmly”, tagged them Disagree and are writing a note."></div>
+    </div>
+  </section>
+
+  <section class="on-panel"><div class="wrap band">
+    <h2>From a text to a discussion</h2>
+    <ol class="steps">
+      <li><div class="crop"><img src="img/paste.webp" width="1200" height="900" alt="The page where a teacher pastes a reading, here the Gettysburg Address, and ticks the tags students can use." loading="lazy"></div>
+        <h3>Paste in a text</h3>
+        <p>A poem, a speech, a page of a novel. Line breaks stay where you put them, and you choose the tags students can use.</p></li>
+      <li><div class="crop"><img src="img/join.webp" width="1040" height="780" alt="The joining page on a student’s device, with the room code ENG204 and a box for their name." loading="lazy"></div>
+        <h3>Share the room code</h3>
+        <p>Students type the code, or scan it from the board, and add their name. It works on phones, tablets and laptops, with nothing to install.</p></li>
+      <li><div class="crop"><img src="img/talk.webp" width="1200" height="900" alt="A poem on the teacher’s screen with counts beside its lines, and the notes on “sweetest in the gale” open along the bottom." loading="lazy"></div>
+        <h3>Talk about what they marked</h3>
+        <p>Counts beside the lines show where the class stopped. Open any passage to read the notes on it together.</p></li>
+    </ol>
+  </div></section>
+
+  <section class="wrap band">
+    <div class="feature">
+      <div>
+        <h2>Bring everyone to the same line</h2>
+        <p>Press <strong>Show on every screen</strong> and the passage opens on each student’s device, with the notes the class has written about it. Students can answer each other, or press <strong>Me too</strong>.</p>
+      </div>
+      <div class="together">
+        <div class="tv"><img src="img/spotlight.webp" width="1500" height="900" alt="The teacher’s screen with one passage outlined and the class’s notes on it along the bottom." loading="lazy"></div>
+        <div class="phone"><img src="img/phone-spotlight.webp" width="780" height="1560" alt="A student’s phone showing the same passage, under the words “Your teacher is showing this”." loading="lazy"></div>
+      </div>
+    </div>
+    <div class="feature flip">
+      <div>
+        <h2>Let them think first</h2>
+        <p>Keep notes private while students write, so the first answer doesn’t become everyone’s answer. When they’re ready, share all the notes at once.</p>
+      </div>
+      <div class="phone"><img src="img/phone-private.webp" width="780" height="1560" alt="A student’s phone with the message “Private for now. Only you and your teacher can see your notes.”" loading="lazy"></div>
+    </div>
+    <div class="feature">
+      <div>
+        <h2>Find out where they disagree</h2>
+        <p>The summary has the most marked passages, the tags students used and the lines that split the room. To keep the notes, export them as a PDF or a spreadsheet.</p>
+      </div>
+      <div class="tv"><img src="img/summary.webp" width="1500" height="900" alt="The summary of a class’s notes on a Dickinson poem: most marked passages, how often each tag was used, and a line where students both agree and disagree." loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="on-panel"><div class="wrap band">
+    <div class="feature flip">
+      <div>
+        <h2>Easier to read, for whoever needs it</h2>
+        <ul class="helps">
+          <li><h3>Read aloud</h3><p>Hear the whole text or one passage, in the device’s own voice.</p></li>
+          <li><h3>Bigger, wider, clearer</h3><p>Each student sets their own text size, spacing and letters. Nobody else’s screen changes.</p></li>
+          <li><h3>No mouse needed</h3><p>Everything works from a keyboard or by touch, with labels for screen readers.</p></li>
+        </ul>
+      </div>
+      <div class="phone"><img src="img/phone-options.webp" width="780" height="1560" alt="Reading options on a student’s phone: text size, spacing, letters and a button to read the text aloud." loading="lazy"></div>
+    </div>
+  </div></section>
+
+  <section class="wrap band">
+    <h2>Made for the front of the room</h2>
+    <p class="muted" style="margin-top:14px; font-size:18px; max-width:36em">The text gets most of the screen, and you can make it bigger for the back row. Students’ names stay off it until you turn them on.</p>
+    <div class="looks">
+      <figure><div class="tv"><img src="img/soft.webp" width="1500" height="900" alt="A poem in the Soft template: warm background with gentle highlights." loading="lazy"></div>
+        <figcaption><strong>Soft</strong> is warm and gentle on the eyes.</figcaption></figure>
+      <figure><div class="tv"><img src="img/crisp.webp" width="1500" height="900" alt="The same poem in the Crisp template: white background with stronger lines." loading="lazy"></div>
+        <figcaption><strong>Crisp</strong> has stronger lines, for a faint projector.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="on-panel"><div class="wrap band">
+    <h2>Before you start</h2>
+    <dl class="answers">
+      <div><dt>Do students need an account?</dt>
+        <dd>No. They join with the room code and a name, and a nickname is fine. Only teachers have accounts.</dd></div>
+      <div><dt>Who can see the notes?</dt>
+        <dd>Everyone in the room, unless you keep notes private. Then students see only their own, and you see them all. Anyone with the code can join, so share it only with your class.</dd></div>
+      <div><dt>What can we read?</dt>
+        <dd>Any text you can paste. Save a reading to your account and you can use it again in your other rooms.</dd></div>
+      <div><dt>What about the next class?</dt>
+        <dd>Export the notes if you want to keep them, then start fresh. That clears the notes and leaves the reading in place.</dd></div>
+    </dl>
+  </div></section>
+
+  <section class="wrap band last">
+    <h2>Try it with your next reading</h2>
+    <a class="btn main teacher-link" href="#signup">Create a teacher account</a>
+    <p>Already have one? <a class="link" href="#signin">Sign in</a></p>
+  </section>
+  <footer class="foot"><p class="wrap">The classes and notes in these pictures are made up.</p></footer>
+</main>
+
+<!-- signing in, for teachers -->
+<main id="signin">
+  <div class="wrap sign-in">
+    <div class="entry-page">
+      <h1 id="signinTitle" tabindex="-1">Sign in</h1>
+      <p class="muted" id="signinAbout"></p>
+      <form class="entry" novalidate onsubmit="event.preventDefault(); signIn()">
+        <label class="field">Email
+          <input type="email" id="inEmail" placeholder="you@school.org" autocomplete="username">
+        </label>
+        <div class="field"><label for="inPw">Password</label>
+          <span class="password">
+            <input type="password" id="inPw" autocomplete="current-password">
+            <button type="button" id="showPwBtn" aria-label="Show password" onclick="showPassword()">Show</button>
+          </span>
+        </div>
+        <p class="error load-error" id="signinError" role="alert" hidden></p>
+        <p id="signinNote" role="status" hidden></p>
+        <button type="submit" class="btn main" id="signinBtn">Sign in</button>
+        <div class="links">
+          <a class="link" id="accountModeLink" href="#signup">Create an account</a>
+          <button type="button" class="btn-text" id="forgotBtn" onclick="resetPassword()">Forgot password?</button>
+        </div>
+      </form>
+      <p class="muted" style="margin-top:22px; font-size:16px">Does your room have its own password? <a class="link" href="#open">Open it without an account</a></p>
+    </div>
+    <div class="tv"><img src="img/board.webp" width="1500" height="900" alt="" loading="lazy"></div>
+  </div>
+</main>
+
+<!-- joining as a student, or opening a room as its teacher -->
 <main id="landing">
-  <h1 id="landingTitle" tabindex="-1">Close Reader</h1>
+  <div class="entry-page">
+  <h1 id="landingTitle" tabindex="-1">Join your class</h1>
   <p class="muted" id="returning" style="margin-top:28px" hidden></p>
 
-  <form id="joinForm" novalidate onsubmit="event.preventDefault(); joinRoom()">
+  <form id="joinForm" class="entry" novalidate onsubmit="event.preventDefault(); joinRoom()">
     <div id="invitedRow" hidden>
       <p class="muted" style="font-size:17px">You’re joining room</p>
       <p class="invited-code" id="invitedCode"></p>
-    </div>
-
-    <div class="switch" id="roleRow" role="group" aria-label="Who are you?">
-      <button type="button" id="roleStudent" onclick="chooseRole(false)">I’m a student</button>
-      <button type="button" id="roleTeacher" onclick="chooseRole(true)">I’m the teacher</button>
     </div>
 
     <label class="field" id="codeRow">Room code
@@ -449,30 +709,21 @@
       <button type="button" class="btn-text" id="linkBtn" onclick="toggleLinking()"></button>
     </div>
 
-    <label class="field" id="emailRow" hidden>Email
-      <input type="email" id="inEmail" placeholder="you@school.org" autocomplete="username">
-    </label>
-    <label class="field" id="pwRow" hidden>Password
-      <input type="password" id="inPw" autocomplete="current-password">
-    </label>
-
     <p id="signedInRow" style="overflow-wrap:anywhere" hidden>
       Signed in as <strong id="teacherEmail"></strong>.
-      <button type="button" class="btn-text" onclick="teacherAuth.signOut()">Sign out</button>
+      <button type="button" class="btn-text" onclick="signOut()">Sign out</button>
     </p>
 
-    <p id="formError" role="alert" hidden></p>
-    <p id="formNote" role="status" hidden></p>
+    <p class="error load-error" id="formError" role="alert" hidden></p>
     <button type="submit" class="btn main" id="joinBtn">Join</button>
 
-    <div class="links" id="accountLinks" hidden>
-      <button type="button" class="btn-text" id="accountModeBtn" onclick="toggleCreateAccount()"></button>
-      <button type="button" class="btn-text" id="forgotBtn" onclick="resetPassword()">Forgot password?</button>
-    </div>
     <p class="muted" id="studentHint">Your teacher has the code. You don’t need an account.</p>
     <button type="button" class="btn" id="otherCodeBtn" onclick="useOtherCode()" hidden>Use a different code</button>
   </form>
+  <p class="muted" id="switchRole" style="margin-top:22px; font-size:16px"></p>
+  </div>
 </main>
+</div>
 
 <!-- ── THE ROOM ──────────────────────────────────────────────────────────────── -->
 <main id="room" hidden>
@@ -743,10 +994,11 @@
 <script>
 // these come from Google, which some school networks block
 if (!window.firebase || !firebase.auth || !firebase.database) {
-  const error = document.getElementById('formError');
-  error.textContent = 'Close Reader can’t load. This network may be blocking www.gstatic.com, which it needs. Try again, or ask whoever runs the network.';
-  error.hidden = false;
-  document.getElementById('joinBtn').disabled = true;
+  document.querySelectorAll('.load-error').forEach(error => {
+    error.textContent = 'Close Reader can’t load. This network may be blocking www.gstatic.com, which it needs. Try again, or ask whoever runs the network.';
+    error.hidden = false;
+  });
+  ['homeJoin', 'signinBtn', 'joinBtn'].forEach(id => { document.getElementById(id).disabled = true; });
 }
 </script>
 <script>
@@ -790,7 +1042,7 @@ let invited         = false; // opened from a teacher's link or QR code
 let roomKind        = null;  // 'new', 'owned' or 'old' (has a password), once looked up
 let roomCheckSeq    = 0;
 let roomCheckTimer  = null;
-let creatingAccount = false;
+let signInReason    = '';    // why the sign-in page was opened, if the form sent them there
 let linkingRoom     = false; // moving an old room to an account
 
 let look            = 'soft'; // the room's template
@@ -978,7 +1230,7 @@ function renderHint() {
 function applyLook(name) {
   look = name === 'crisp' ? 'crisp' : 'soft';
   document.documentElement.dataset.look = look;
-  localStorage.setItem('closereader_look', look); // for the joining page next time
+  localStorage.setItem('closereader_look', look); // so the next room doesn't open in the other one first
   document.querySelectorAll('[name="look"]').forEach(el => { el.checked = el.value === look; });
   layoutChanged();
   if (ROOM_ID) { renderNotes(); renderEpTags(); if (activeSelection) renderTagButtons(); }
@@ -1210,27 +1462,144 @@ function teacherAccount() {
   return user && !user.isAnonymous ? user : null;
 }
 
+// Go to one of the front pages. 'home' has no name in the address.
+function goTo(name, replace) {
+  const url = name === 'home' ? location.pathname : '#' + name;
+  history[replace ? 'replaceState' : 'pushState'](null, '', url);
+  showPage();
+  pageChanged();
+}
+
+function pageChanged() {
+  if (ROOM_ID) return;
+  const name = pageName();
+  if (PAGES[name] === 'signin' && teacherAccount()) { goTo('open', true); return; }
+  if (PAGES[name] === 'join' && asTeacher !== (name === 'open')) chooseRole(name === 'open');
+  if (PAGES[name] === 'signin') renderSignIn(name === 'signup');
+  document.title = { signin: 'Sign in', signup: 'Create an account', join: 'Join your class', open: 'Open a room' }[name];
+  document.title = document.title && PAGES[name] ? `${document.title} | Close Reader` : 'Close Reader';
+  scrollTo(0, 0);
+  $({ signin: 'signinTitle', join: 'landingTitle' }[PAGES[name]] || 'homeTitle').focus({ preventScroll: true });
+}
+
+function renderSignIn(creating) {
+  $('signinTitle').textContent = creating ? 'Create a teacher account' : 'Sign in';
+  $('signinAbout').textContent = signInReason || (creating
+    ? 'You’ll use it to open your rooms. Students don’t need one.'
+    : 'For teachers. Students only need a room code.');
+  signInReason = '';
+  $('signinBtn').textContent = creating ? 'Create account' : 'Sign in';
+  $('signinBtn').disabled = false;
+  $('accountModeLink').textContent = creating ? 'Have an account? Sign in' : 'Create an account';
+  $('accountModeLink').href = creating ? '#signin' : '#signup';
+  $('forgotBtn').hidden = creating;
+  $('inPw').autocomplete = creating ? 'new-password' : 'current-password';
+  $('inPw').placeholder  = creating ? 'At least 6 characters' : '';
+  signinError('');
+}
+
+function signinError(text, fieldId) {
+  $('signinError').textContent = text;
+  $('signinError').hidden = !text;
+  $('signinNote').hidden = true;
+  if (text && fieldId) $(fieldId).focus();
+}
+
+function showPassword(on = $('inPw').type === 'password') {
+  $('inPw').type = on ? 'text' : 'password';
+  $('showPwBtn').textContent = on ? 'Hide' : 'Show';
+  $('showPwBtn').setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+}
+
+async function signIn() {
+  const btn = $('signinBtn');
+  if (btn.disabled) return;
+  const email = $('inEmail').value.trim(), pw = $('inPw').value;
+  const creating = pageName() === 'signup';
+  signinError('');
+  if (!email) { signinError('Enter your email.', 'inEmail'); return; }
+  if (!pw)    { signinError(creating ? 'Choose a password.' : 'Enter your password.', 'inPw'); return; }
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = creating ? 'Creating…' : 'Signing in…';
+  try {
+    await withTimeout(creating ? teacherAuth.createUserWithEmailAndPassword(email, pw)
+                               : teacherAuth.signInWithEmailAndPassword(email, pw));
+    $('inPw').value = '';
+    showPassword(false);
+  } catch (e) {
+    signinError(signInError(e));
+  }
+  btn.disabled = false;
+  btn.textContent = label;
+  if (PAGES[pageName()] === 'signin') { if (teacherAccount()) goTo('open', true); else btn.focus(); }
+}
+
+// The form can't go on without an account. It keeps what has been entered.
+function needAccount(why) { signInReason = why; goTo('signin'); }
+
+async function signOut() {
+  await teacherAuth.signOut();
+  goTo('signin', true);
+}
+
+function accountChanged() {
+  const account = teacherAccount();
+  $('barSignIn').textContent = account ? 'Open a room' : 'Sign in';
+  $('barSignIn').href = account ? '#open' : '#signin';
+  document.querySelectorAll('.teacher-link').forEach(a => {
+    a.textContent = account ? 'Open a room' : 'Create a teacher account';
+    a.href = account ? '#open' : '#signup';
+  });
+  renderLanding();
+  if (account && !ROOM_ID && PAGES[pageName()] === 'signin') goTo('open', true);
+}
+
+// A code typed on the front page: check it, then ask only for the name
+async function quickJoin() {
+  const btn = $('homeJoin'), code = $('homeCode').value;
+  if (btn.disabled) return;
+  const say = text => { $('homeError').textContent = text; $('homeError').hidden = !text; if (text) $('homeCode').focus(); };
+  say('');
+  if (!code) { say('Enter the room code first.'); return; }
+  btn.disabled = true;
+  try {
+    if ((await lookUpRoom(studentApp.database(), code)).kind === 'new') { say('There is no room with that code. Check it with your teacher.'); return; }
+  } catch (e) {
+    say(signInError(e)); return;
+  } finally { btn.disabled = false; }
+  $('inCode').value = code;
+  invited = true;
+  goTo('join');
+  renderLanding();
+  $('inName').focus();
+}
+
 function renderLanding() {
   const show = (id, on) => { $(id).hidden = !on; };
   const code    = $('inCode').value;
   const account = teacherAccount();
   const old          = asTeacher && roomKind === 'old';
   const needsAccount = asTeacher && (linkingRoom || roomKind === 'new' || roomKind === 'owned');
-  const signIn       = needsAccount && !account;
+  const signInFirst  = needsAccount && !account;
+  const known        = invited && !asTeacher; // the code came with a link, or was checked on the front page
 
-  show('invitedRow', invited);
+  $('landingTitle').textContent = asTeacher ? 'Open a room' : 'Join your class';
+  show('invitedRow', known);
   $('invitedCode').textContent = code;
-  show('roleRow', !invited);
-  show('codeRow', !invited);
-  show('otherCodeBtn', invited);
-  show('studentHint', !invited && !asTeacher);
-  $('roleStudent').setAttribute('aria-pressed', !asTeacher);
-  $('roleTeacher').setAttribute('aria-pressed', asTeacher);
+  show('codeRow', !known);
+  $('inName').placeholder = asTeacher ? 'What your students call you' : 'First name or nickname';
+  show('otherCodeBtn', known);
+  show('studentHint', !known && !asTeacher);
+  $('switchRole').innerHTML = asTeacher
+    ? 'Joining as a student? <a class="link" href="#join">Join a class</a>'
+    : `Are you the teacher? <a class="link" href="#signin">Open your room</a>`;
+  show('switchRole', !known);
 
   const hint = !asTeacher ? ''
     : !code               ? 'Choose a code for your room, or enter one you already use.'
     : !roomKind           ? 'Checking the room code…'
-    : linkingRoom         ? 'Enter the room’s password once more, and the account it should belong to. After that the room password stops working.'
+    : linkingRoom         ? 'Enter the room’s password once more. The room will then belong to your account, and its password stops working.'
     : roomKind === 'new'  ? `${code} is free. ${account ? 'Open it' : 'Sign in'} and the room is yours.`
     : '';
   $('teacherHint').textContent = hint;
@@ -1238,26 +1607,16 @@ function renderLanding() {
 
   show('roomPwRow', old);
   $('linkBtn').textContent = linkingRoom ? 'Cancel linking' : 'Link this room to an account (optional)';
-  show('emailRow', signIn);
-  show('pwRow', signIn);
-  show('accountLinks', signIn);
-  show('signedInRow', needsAccount && !!account);
+  show('signedInRow', asTeacher && !!account);
   $('teacherEmail').textContent = account ? account.email : '';
 
-  $('accountModeBtn').textContent = creatingAccount ? 'Have an account? Sign in' : 'Create an account';
-  show('forgotBtn', !creatingAccount);
-  $('inPw').autocomplete = creatingAccount ? 'new-password' : 'current-password';
-  $('inPw').placeholder  = creatingAccount ? 'At least 6 characters' : '';
-
   $('joinBtn').disabled = false;
-  $('joinBtn').textContent = !asTeacher ? 'Join' : !signIn ? 'Open the room'
-    : creatingAccount ? 'Create account and open the room' : 'Sign in and open the room';
+  $('joinBtn').textContent = !asTeacher ? 'Join' : signInFirst ? 'Sign in to open the room' : 'Open the room';
 }
 
 function formError(text, fieldId) {
   $('formError').textContent = text;
   $('formError').hidden = !text;
-  $('formNote').hidden = true;
   if (text && fieldId) $(fieldId).focus();
 }
 
@@ -1273,8 +1632,12 @@ function useOtherCode() {
   checkRoom();
   $('inCode').focus();
 }
-function toggleCreateAccount() { creatingAccount = !creatingAccount; formError(''); renderLanding(); }
-function toggleLinking()       { linkingRoom = !linkingRoom; formError(''); renderLanding(); }
+function toggleLinking() {
+  linkingRoom = !linkingRoom;
+  formError('');
+  renderLanding();
+  if (linkingRoom && !teacherAccount()) needAccount(`Sign in to the account that room ${$('inCode').value} should belong to.`);
+}
 
 // Firebase waits for a connection for as long as it takes; a person won't
 function withTimeout(promise) {
@@ -1321,16 +1684,16 @@ function checkRoomSoon() {
 
 async function resetPassword() {
   const email = $('inEmail').value.trim();
-  if (!email) { formError('Enter your email first, then press “Forgot password?” again.', 'inEmail'); return; }
+  if (!email) { signinError('Enter your email first, then press “Forgot password?” again.', 'inEmail'); return; }
   try {
     await teacherAuth.sendPasswordResetEmail(email);
   } catch (e) {
     // don't reveal who has an account
-    if (e.code !== 'auth/user-not-found') { formError(signInError(e)); return; }
+    if (e.code !== 'auth/user-not-found') { signinError(signInError(e)); return; }
   }
-  formError('');
-  $('formNote').textContent = `If there is an account for ${email}, a link to set a new password is on its way. Check your spam folder too.`;
-  $('formNote').hidden = false;
+  signinError('');
+  $('signinNote').textContent = `If there is an account for ${email}, a link to set a new password is on its way. Check your spam folder too.`;
+  $('signinNote').hidden = false;
 }
 
 function signInError(e) {
@@ -1357,16 +1720,6 @@ function signInError(e) {
     default:
       return 'Connection error: ' + e.message;
   }
-}
-
-async function signInTeacher(email, pw) {
-  if (teacherAccount()) return teacherAccount();
-  const { user } = creatingAccount
-    ? await teacherAuth.createUserWithEmailAndPassword(email, pw)
-    : await teacherAuth.signInWithEmailAndPassword(email, pw);
-  creatingAccount = false;
-  $('inPw').value = '';
-  return user;
 }
 
 // The identity saved for this browser, or a new nameless one. Never blocks joining:
@@ -1403,7 +1756,7 @@ async function provePassword(config, roomPw, uid) {
 
 // Get the teacher into the room. Returns their uid, or undefined after telling
 // them what is missing or wrong.
-async function openAsTeacher(code, email, pw, roomPw) {
+async function openAsTeacher(code, roomPw) {
   const { config, owner, kind } = await lookUpRoom(teacherApp.database(), code);
   const isOld = kind === 'old';
   if (!roomKind || isOld !== (roomKind === 'old')) {
@@ -1420,11 +1773,11 @@ async function openAsTeacher(code, email, pw, roomPw) {
     return;
   }
 
-  if (!teacherAccount() && (!email || !pw)) {
-    formError('Enter your email and password.', email ? 'inPw' : 'inEmail');
+  if (!teacherAccount()) {
+    needAccount(kind === 'new' ? `Sign in, and room ${code} is yours.` : `Sign in to open room ${code}.`);
     return;
   }
-  const { uid } = await signInTeacher(email, pw);
+  const { uid } = teacherAccount();
   if (isOld) {
     if (!await provePassword(config, roomPw, uid)) { formError('That isn’t this room’s password.', 'inRoomPw'); return; }
     await config.update({ ownerUid: uid, teacherPassword: null, access: null });
@@ -1452,7 +1805,7 @@ async function joinRoom() {
   const hadFocus = document.activeElement === btn;
   const busy = () => { btn.disabled = true; btn.textContent = teacher ? 'Opening…' : 'Joining…'; };
   busy();
-  const stopWatching = teacherAuth.onAuthStateChanged(busy); // signing in redraws the form
+  const stopWatching = teacherAuth.onAuthStateChanged(busy); // a nameless sign-in redraws the form
   const giveUp = message => {
     stopWatching();
     renderLanding();
@@ -1463,7 +1816,7 @@ async function joinRoom() {
   let uid;
   try {
     if (teacher) {
-      uid = await openAsTeacher(code, $('inEmail').value.trim(), $('inPw').value, $('inRoomPw').value.trim());
+      uid = await openAsTeacher(code, $('inRoomPw').value.trim());
       if (uid === undefined) { giveUp(); return; }
     } else {
       const user = await signInNameless(studentAuth);
@@ -1503,7 +1856,12 @@ async function returnToRoom({ code, name, teacher }) {
   $('joinForm').hidden = false;
   $('returning').hidden = true;
   if (ok) enterRoom({ code, name, teacher, uid });
-  else { sessionStorage.removeItem('closereader_session'); chooseRole(!!teacher); }
+  else {
+    sessionStorage.removeItem('closereader_session');
+    const problem = $('formError').textContent;
+    if (teacher) goTo('open', true);
+    if (problem) formError(problem);
+  }
 }
 
 // ── The room ──────────────────────────────────────────────────────────────────
@@ -1521,7 +1879,9 @@ function enterRoom({ code, name, teacher, uid }) {
   drafts = JSON.parse(sessionStorage.getItem('closereader_drafts') || '{}');
   replyDrafts = JSON.parse(sessionStorage.getItem('closereader_replies') || '{}');
 
-  $('landing').hidden = true;
+  $('front').hidden = true;
+  history.replaceState(null, '', location.pathname + location.search);
+  document.title = 'Close Reader';
   $('room').hidden = false;
   document.body.classList.toggle('teacher', teacher);
   $('barCode').textContent = code;
@@ -3294,7 +3654,8 @@ function exitRoom() {
   cancelDrag();
   hideNotice();
   clearTimeout(epCheckTimer);
-  if (IS_TEACHER) teacherAuth.signOut();
+  const wasTeacher = IS_TEACHER;
+  if (wasTeacher) teacherAuth.signOut();
   ROOM_ID = null; MY_ID = null; MY_UID = null; MY_NAME = null; IS_TEACHER = false;
   published = null; currentText = ''; words = []; wordEls = [];
   currentTags = []; allAnnotations = {}; shownNotes = []; replies = new Map();
@@ -3320,11 +3681,12 @@ function exitRoom() {
   // the next person on this device should type their own details
   ['inName', 'inEmail', 'inPw', 'inRoomPw'].forEach(id => { $(id).value = ''; });
   localStorage.removeItem('closereader_name');
-  roomKind = null; linkingRoom = false; creatingAccount = false; asTeacher = false;
+  roomKind = null; linkingRoom = false; asTeacher = false;
   formError('');
   renderLanding();
-  $('landing').hidden = false;
-  $('landingTitle').focus();
+  $('homeCode').value = $('inCode').value;
+  $('front').hidden = false;
+  goTo(wasTeacher ? 'home' : 'join', true);
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────
@@ -3340,7 +3702,7 @@ function exitRoom() {
   applyLook(localStorage.getItem('closereader_look'));
 
   const savedName = localStorage.getItem('closereader_name');
-  $('inCode').value = localStorage.getItem('closereader_room') || '';
+  $('inCode').value = $('homeCode').value = localStorage.getItem('closereader_room') || '';
   $('inName').value = savedName || '';
 
   // opened from a teacher's link or QR code, so only the name is left to enter
@@ -3365,7 +3727,10 @@ function exitRoom() {
   applySize();
   setupWordEvents();
   setupWordKeys();
-  teacherAuth.onAuthStateChanged(renderLanding);
+  asTeacher = pageName() === 'open';
+  if (PAGES[pageName()] === 'signin') renderSignIn(pageName() === 'signup');
+  teacherAuth.onAuthStateChanged(accountChanged);
+  addEventListener('hashchange', pageChanged);
   checkRoom();
   $('annNote').addEventListener('input', formChanged);
   $('replyText').addEventListener('input', replyChanged);
