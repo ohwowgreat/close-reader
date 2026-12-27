@@ -121,7 +121,7 @@
   .switch button[aria-pressed="true"] { background: var(--panel); }
 
   /* ── Line breaks: no single words left on a last line, and even edges where a paragraph
-     is short. Set with Good Rag. The reading and the notes are left alone. */
+     is short. Set with Good Rag. The reading keeps its own line breaks; notes are left alone. */
   p, dd, .start li, #changesPage li { text-wrap: pretty; }
   .even, #changesPage .even { text-wrap: balance; }
 
@@ -380,7 +380,7 @@
 
   .question { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--r); background: var(--btn); color: #fff; font-size: 18px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
   #questionBar { flex: none; margin: 4px 12px; text-align: left; max-height: 30%; overflow-y: auto; }
-  #text { white-space: pre-wrap; overflow-wrap: break-word; }
+  #text { white-space: pre-wrap; overflow-wrap: break-word; text-wrap: pretty; }
   .para-gap { display: block; height: .6em; }
   .word { cursor: pointer; border-radius: 3px; }
   .word:focus-visible { outline-offset: 1px; }
