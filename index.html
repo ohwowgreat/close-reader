@@ -121,7 +121,7 @@
   .switch button[aria-pressed="true"] { background: var(--panel); }
 
   /* ── Line breaks: no single words left on a last line, and even edges where a paragraph
-     is short. Set with Good Rag. The reading and the notes are left alone. */
+     is short. Set with Good Rag. The reading keeps its own line breaks; notes are left alone. */
   p, dd, .start li, #changesPage li { text-wrap: pretty; }
   .even, #changesPage .even { text-wrap: balance; }
 
@@ -238,6 +238,12 @@
   .card h2 + * { margin-top: 12px; }
   .card { overflow-wrap: anywhere; }
   .card .reading-name { font: 500 21px/1.3 var(--read); }
+  .peek { position: relative; } /* a click anywhere on it opens the reading */
+  .peek button { padding: 0; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  .peek button::after { content: ''; position: absolute; inset: -6px; }
+  .peek:hover button { text-decoration-color: currentColor; }
+  .peek .start-of-it { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin-top: 12px; font: 400 18px/1.55 var(--read); white-space: pre-line; }
+  #roomReading .row { margin-top: 18px; }
   .card .big-code { font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: .04em; }
   .card svg.qr { display: block; width: 180px; max-width: 100%; margin: 14px 0; border-radius: 12px; background: #fff; }
   .students { list-style: none; }
@@ -374,7 +380,7 @@
 
   .question { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--r); background: var(--btn); color: #fff; font-size: 18px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
   #questionBar { flex: none; margin: 4px 12px; text-align: left; max-height: 30%; overflow-y: auto; }
-  #text { white-space: pre-wrap; overflow-wrap: break-word; }
+  #text { white-space: pre-wrap; overflow-wrap: break-word; text-wrap: pretty; }
   .para-gap { display: block; height: .6em; }
   .word { cursor: pointer; border-radius: 3px; }
   .word:focus-visible { outline-offset: 1px; }
@@ -984,7 +990,7 @@
         <ul>
           <li>Signing in opens your rooms, with a menu for saved readings and your account.</li>
           <li>New teachers get three steps to a first class, and a sample reading to try.</li>
-          <li>Each room has a&nbsp;page with its students, how many notes they’ve written, and the&nbsp;code to join.</li>
+          <li>Each room has a&nbsp;page with its students, how many notes they’ve written, and the&nbsp;code to join. Open or edit its reading from there too.</li>
           <li>Rooms can have a class name, and can be archived.</li>
           <li>Leaving a room keeps you signed in.</li>
         </ul>
@@ -1129,7 +1135,7 @@
       <div class="tools">
         <span class="muted" id="draftStatus" role="status"></span>
         <button class="btn" id="discardBtn" onclick="discardDraft()" hidden>Discard draft</button>
-        <button class="btn" id="editCloseBtn" onclick="showScreen('reading')">Close</button>
+        <button class="btn" id="editCloseBtn" onclick="closeEditor()">Close</button>
         <button class="btn main" id="publishBtn" onclick="publishReading()" style="min-width:7.5em">Publish</button>
       </div>
     </div>
@@ -1439,6 +1445,8 @@ let myConnection    = null;  // this page, in the list of who is here (student)
 let spotlight       = null;  // the passage the teacher is showing on every screen
 let spotWaiting     = false; // it hasn't been opened here yet
 let notesLoaded     = false;
+let editOnly        = false; // the teacher came from the room's own page just to edit the reading
+let justPublished   = '';    // the room whose page they then go back to
 let shownNotes      = [];    // notes listed on the page right now
 
 // Private notes: students get only their own until the teacher shares the rest.
@@ -2029,6 +2037,7 @@ async function loadDesk() {
 function openDesk() {
   stopRooms();
   shownRoom = null;
+  justPublished = '';
   deskError('');
   showDesk();
   if (deskUid) loadDesk();
@@ -2133,14 +2142,14 @@ function renderRooms() {
     if (!r.title) next = `<div><h2>Next, add a reading</h2><p class="muted">Open the room and paste any text.</p></div>
       <button type="button" class="btn main" data-code="${c}" onclick="openMyRoom(this)">Add a reading</button>`;
     else if (roomPeople[code] && !roomPeople[code].length) next = `<div><h2>Next, invite your students</h2><p class="muted">Put the code on the board. They join from their own devices.</p></div>
-      <button type="button" class="btn main" data-code="${c}" onclick="openMyRoom(this, true)">Show the code on the board</button>`;
+      <button type="button" class="btn main" data-code="${c}" onclick="openMyRoom(this, 'invite')">Show the code on the board</button>`;
   }
   setHtml($('nextStep'), next);
   $('nextStep').hidden = !next;
 }
 
 // Into a room from any of these pages
-async function openMyRoom(btn, invite) {
+async function openMyRoom(btn, to) { // to: 'invite' or 'edit', or else the reading
   const { code } = btn.dataset;
   if ($('joinBtn').disabled) return;
   const label = btn.textContent;
@@ -2153,10 +2162,12 @@ async function openMyRoom(btn, invite) {
   roomKind = 'owned';
   linkingRoom = false;
   asTeacher = true;
+  editOnly = to === 'edit';
   await joinRoom();
+  if (!ROOM_ID) editOnly = false;
   btn.disabled = false;
   btn.textContent = label;
-  if (ROOM_ID) { if (invite) openInvite(); return; }
+  if (ROOM_ID) { if (to === 'invite') openInvite(); return; }
   deskError($('formError').textContent || 'This room could not be opened. Try again.');
   formError('');
 }
@@ -2185,7 +2196,7 @@ function renderRoomPage(loaded) {
     </div><div>
       <div class="card"><h2>Join code</h2><p class="big-code">${c}</p>
         ${qr ? qrSvg(qr, 'QR code for the link to this room', 'qr') : ''}
-        <div class="row"><button type="button" class="btn soft" data-code="${c}" onclick="openMyRoom(this, true)">Show on the board</button>
+        <div class="row"><button type="button" class="btn soft" data-code="${c}" onclick="openMyRoom(this, 'invite')">Show on the board</button>
         <button type="button" class="btn-text" onclick="copyRoomLink(this)">Copy link</button></div>
         <label class="field" id="roomLinkRow" hidden>Link to this room <input type="text" readonly value="${escHtml(inviteUrl(code))}" onfocus="this.select()"></label></div>
       <form class="card desk-form" novalidate onsubmit="event.preventDefault(); renameRoom()">
@@ -2209,11 +2220,15 @@ async function loadRoomPage(room) {
 function renderStudents() {
   const { code, content, notes, failed } = shownRoom;
   if (!$('roomReading')) return;
-  $('roomReading').innerHTML = failed ? '<p class="muted">This could not be loaded. Check the internet and refresh this page.</p>'
+  const c = escHtml(code), text = content && content.rawText, draft = localStorage.getItem(`closereader_draft:${code}`);
+  setHtml($('roomReading'), failed ? '<p class="muted">This could not be loaded. Check the internet and refresh this page.</p>'
     : content === undefined ? '<p class="muted">Loading…</p>'
-    : content && content.rawText ? `<p class="reading-name">${escHtml(content.title || 'Untitled')}</p>
-        <p class="muted">${[content.source, plural(splitWords(content.rawText).length, 'word')].filter(Boolean).map(escHtml).join(', ')}</p>`
-    : '<p class="muted">No reading yet. Open the room to paste one.</p>';
+    : `${text ? `<div class="peek"><h3 class="reading-name"><button type="button" title="Open the reading" data-code="${c}" onclick="openMyRoom(this)">${escHtml(content.title || 'Untitled')}</button></h3>
+        <p class="muted">${[content.source, plural(splitWords(text).length, 'word')].filter(Boolean).map(escHtml).join(', ')}</p>
+        <p class="start-of-it">${escHtml(text.trim().slice(0, 700).replace(/\n\s*\n/g, '\n'))}</p></div>`
+      : '<p class="muted">No reading yet. Paste any text, and choose the tags students can use.</p>'}
+      <div class="row"><button type="button" class="btn soft" data-code="${c}" onclick="openMyRoom(this, 'edit')">${text ? 'Edit reading' : 'Add a reading'}${draft ? ' (draft)' : ''}</button>
+      <span>${justPublished === code ? 'Published' : ''}</span></div>`);
 
   const students = studentsIn(code);
   let total = 0;
@@ -2679,7 +2694,7 @@ async function joinRoom() {
 
 // After a refresh, go back into the room this tab was in. The database still checks
 // who this is, so all that is remembered here is where they were.
-async function returnToRoom({ code, name, teacher }) {
+async function returnToRoom({ code, name, teacher, edit }) {
   $('returning').hidden = false;
   $('returning').textContent = `Going back to room ${code}…`;
   renderLanding();
@@ -2699,6 +2714,7 @@ async function returnToRoom({ code, name, teacher }) {
   } catch (e) { formError(signInError(e)); }
   $('returning').hidden = true;
   renderLanding();
+  editOnly = ok && teacher && !!edit;
   if (ok) enterRoom({ code, name, teacher, uid });
   else {
     sessionStorage.removeItem('closereader_session');
@@ -2719,7 +2735,7 @@ function enterRoom({ code, name, teacher, uid }) {
 
   localStorage.setItem('closereader_room', code);
   localStorage.setItem('closereader_name', name);
-  sessionStorage.setItem('closereader_session', JSON.stringify({ code, name, teacher }));
+  sessionStorage.setItem('closereader_session', JSON.stringify({ code, name, teacher, edit: editOnly }));
   drafts = JSON.parse(sessionStorage.getItem('closereader_drafts') || '{}');
   replyDrafts = JSON.parse(sessionStorage.getItem('closereader_replies') || '{}');
 
@@ -2796,6 +2812,7 @@ function subscribeRoom() {
     if (IS_TEACHER && screen === 'edit') renderEditor();
     spotlightChanged(data.spotlight || null, wasFirst);
     notesChanged();
+    if (wasFirst && editOnly) showScreen('edit');
   }, () => { readFailed = true; renderSyncStatus(); });
 
   // annotations, once it's known which ones this person may have
@@ -2882,6 +2899,7 @@ function notesChanged() {
   renderNotes();
   renderPeople();
   if (screen === 'summary') renderSummary();
+  if (screen === 'edit') checkPublish();
   if (openPanel === 'freshPanel') renderFresh();
   showSpotlight();
   renderHint();
@@ -4230,8 +4248,15 @@ function checkPublish() {
     : `${plural(lost, 'note')} ${lost === 1 ? 'is' : 'are'} on words you’ve removed. ${lost === 1 ? 'It' : 'They'} won’t show on the reading, but will stay in your exports.${lost === total ? ' For a new class or a new text, export the notes first, then choose Start fresh in the menu.' : ''}`;
 }
 
+// Back to where the editor was opened from
+function closeEditor() {
+  if (editOnly) exitRoom(`room/${ROOM_ID}`); else showScreen('reading');
+}
+
 async function publishReading() {
   if (!IS_TEACHER) return;
+  // the notes move with their words, so they have to be here first
+  if (!notesLoaded) { notice('The notes in this room are still loading. Try again in a moment.', { problem: true }); return; }
   const rawText = readingFromPanel();
   const newWords = splitWords(rawText);
   if (!newWords.length) { notice('Paste some text first.'); $('epText').focus(); return; }
@@ -4256,7 +4281,11 @@ async function publishReading() {
   // anything typed while it was being sent is still a draft
   if (localStorage.getItem(key) === draft) {
     localStorage.removeItem(key);
-    if (ROOM_ID && screen === 'edit') { showScreen('reading'); notice('Published'); }
+    if (!ROOM_ID || screen !== 'edit') return;
+    const code = ROOM_ID, back = editOnly;
+    closeEditor();
+    if (!back) notice('Published');
+    else if (!ROOM_ID) { justPublished = code; announce('Published'); }
   }
   if (ROOM_ID) renderDraftStatus();
 }
@@ -4560,7 +4589,7 @@ function countNotesByTag(notes) {
 }
 
 // ── Leaving ───────────────────────────────────────────────────────────────────
-function exitRoom() {
+function exitRoom(page = 'rooms') {
   const unsaved = Object.keys(drafts).length + Object.keys(replyDrafts).length;
   if (pendingWrites) {
     if (!confirm('Your last change hasn’t been sent yet, and may be lost if you leave now. Leave anyway?')) return;
@@ -4596,7 +4625,7 @@ function exitRoom() {
   ROOM_ID = null; MY_ID = null; MY_UID = null; MY_NAME = null; IS_TEACHER = false; OWNS_ROOM = false; listedTitle = null;
   published = null; currentText = ''; words = []; wordEls = [];
   currentTags = []; allAnnotations = {}; shownNotes = []; replies = new Map();
-  people = null; spotlight = null; spotWaiting = false; notesLoaded = false;
+  people = null; spotlight = null; spotWaiting = false; notesLoaded = false; editOnly = false;
   currentWidx = 0; anchorWidx = null;
   notesHidden = null; namesHidden = false; studentNumbers = new Map();
   readFailed = false;
@@ -4623,7 +4652,7 @@ function exitRoom() {
   renderLanding();
   $('homeCode').value = $('inCode').value;
   $('front').hidden = false;
-  goTo(toDesk ? 'rooms' : wasTeacher ? 'home' : 'join', true);
+  goTo(toDesk ? page : wasTeacher ? 'home' : 'join', true);
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────
